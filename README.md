@@ -117,7 +117,7 @@ I first tried hls4ml 0.8.1. Rebuilding the Keras 3 model in Keras 2 and manually
 1. For the (1, 125) convolution, hls4ml generates `ap_uint<125>` constants that Vitis HLS 2020.2, the only toolchain available, cannot compile.
 2. hls4ml parsed the `depth_multiplier=2` depthwise layer as 8 output channels instead of 16, so even a compiled design would have been wrong.
 
-So I wrote the network directly in HLS C++. That avoided both problems and made the layer fusion possible. The hls4ml conversion scripts are not included; the Keras 2 rebuild and BN-folding scripts are kept in `python/` because the HLS design uses them too.
+So I wrote the network directly in HLS C++.
 
 ## Baud Rate Comparison
 
@@ -133,13 +133,8 @@ From 115200 to 921600 the total time drops to 1/5, so the UART is the bottleneck
 
 ## Next Steps
 
-These ideas are not implemented yet.
-
-1. **Parallel Conv1**: the same idea as the [shared-input parallelism in the Gomoku project](https://github.com/WeiyaoHu/GomokuAI-on-FPGA#nn-inference-engine-nntop). Conv1 accounts for about 98% of the MACs. At each (h, w), all 8 kernels read the same 125-sample input window, but the current loop computes one kernel at a time. Unrolling the output-channel loop (co) broadcasts each input value to 8 multipliers, so all 8 output channels are computed at once. In HLS this needs no hand-written instances: an `UNROLL` on the co loop, plus partitioning `conv1_w` and the column buffer `col` along co (`ARRAY_PARTITION`). The 8 accumulator results go into `col`: after partitioning they are written in one cycle, and even a serial write takes only 8 cycles, far fewer than the 125 cycles of the next row, so it overlaps with the next row. The input BRAM is still read once per cycle and needs no change, and there is enough DSP headroom for the 7 extra multipliers (49.2% used by the whole design). Conv1 cycles drop to about 1/8 in theory, bringing a single inference from 0.181 s to roughly 0.03 s (rough estimate).
-2. **Remove floating point**:
-   - ELU computes exp with `expf` in floating point, which synthesizes floating-point cores that use many LUTs and DSPs. ELU only needs exp(x) − 1 for x ≤ 0, which lies in (−1, 0], so a lookup table or a piecewise-linear approximation keeps everything in fixed point.
-   - Quantize the weights from 16–20-bit fixed point to INT8 with per-channel scales, similar to the [INT8 quantization in the Gomoku project](https://github.com/WeiyaoHu/GomokuAI-on-FPGA#cnn-and-int8-quantization); accuracy has to be re-validated afterwards.
-   - The freed LUTs and DSPs can go to the parallelism above.
+1. **Parallel Conv1**: the same idea as the shared-input parallelism in the Gomoku project. Conv1 accounts for about 98% of the MACs. At each (h, w), all 8 kernels read the same 125-sample input window, but the current loop computes one kernel at a time. Unrolling the output-channel loop (co) broadcasts each input value to 8 multipliers, so all 8 output channels are computed at once.
+2. **Remove floating point**: ELU computes exp with `expf` in floating point, which synthesizes floating-point cores that use many LUTs and DSPs.
 
 ## Repository Layout
 
