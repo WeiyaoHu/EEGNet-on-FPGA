@@ -112,7 +112,7 @@
 
 ### 为什么不用 hls4ml
 
-我先试了 hls4ml 0.8.1。把 Keras 3 模型在 Keras 2 中重建、手动折叠 BatchNorm，这两步都与浮点模型一致（误差约 1e-7），但后面卡在两个问题上：
+[hls4ml](https://github.com/fastmachinelearning/hls4ml) 是一个开源工具，能把训练好的 Keras / PyTorch 模型自动转换成 HLS C++ 代码，再由 Vitis HLS 综合成 FPGA 上的推理电路，省去手写网络。我先试了 hls4ml 0.8.1。把 Keras 3 模型在 Keras 2 中重建、手动折叠 BatchNorm，这两步都与浮点模型一致（误差约 1e-7），但后面卡在两个问题上：
 
 1. 对 (1, 125) 卷积，hls4ml 会生成 `ap_uint<125>` 常量，而手头唯一的工具链 Vitis HLS 2020.2 编译不了。
 2. hls4ml 把 `depth_multiplier=2` 的 depthwise 层解析成 8 个输出通道（实际应为 16），就算编译通过，网络也是错的。

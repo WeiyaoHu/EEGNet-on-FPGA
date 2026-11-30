@@ -112,7 +112,7 @@ Fixed point: `ap_int<8>` input, `ap_fixed<18,8>` activations, `ap_fixed<16,4>` w
 
 ### Why Not hls4ml
 
-I first tried hls4ml 0.8.1. Rebuilding the Keras 3 model in Keras 2 and manually folding BatchNorm both matched the float model (error ~1e-7), but two problems blocked the rest:
+[hls4ml](https://github.com/fastmachinelearning/hls4ml) is an open-source tool that automatically converts a trained Keras / PyTorch model into HLS C++, which Vitis HLS then synthesizes into an inference circuit on the FPGA, so the network does not have to be written by hand. I first tried hls4ml 0.8.1. Rebuilding the Keras 3 model in Keras 2 and manually folding BatchNorm both matched the float model (error ~1e-7), but two problems blocked the rest:
 
 1. For the (1, 125) convolution, hls4ml generates `ap_uint<125>` constants that Vitis HLS 2020.2, the only toolchain available, cannot compile.
 2. hls4ml parsed the `depth_multiplier=2` depthwise layer as 8 output channels instead of 16, so even a compiled design would have been wrong.
