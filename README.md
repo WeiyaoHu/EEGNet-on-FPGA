@@ -39,7 +39,7 @@ Individual project for the Electronic Science Innovation Lab III course at SUSTe
 4. **System integration**: ~550 lines of Verilog: UART frame protocol, control FSM, dual-port input BRAM, on-board argmax and confusion matrix, 7-segment display. Timing closed from WNS −38 ns to +0.6 ns at 100 MHz.
 5. **On-board test**: the PC sends 281 test trials one by one; all succeed, with 76.51% accuracy and κ 0.687.
 
-Each stage is checked against the float model trial by trial: float model 76.51% → INT8 input 76.51% → HLS C-sim 100% match → system simulation → on board 76.51%.
+Each stage is checked against the float model trial by trial: float model 76.51% → INT8-quantized input (float model) 76.51% → HLS C-sim 100% match → system simulation → on board 76.51%.
 
 ## Data and Software Side
 
