@@ -160,16 +160,6 @@ docs/           diagrams and board photos
 
 **Data**: the labels and the official description are in `data/`. The 18 `.gdf` recordings (~605 MB) are attached to this repository's [Releases](https://github.com/WeiyaoHu/EEGNet-on-FPGA/releases) as `BCICIV_2a_gdf.zip`; see [data/README.md](data/README.md). The data set was recorded by Graz University of Technology for [BCI Competition IV](https://www.bbci.de/competition/iv/); please cite it if you use it.
 
-Scripts use absolute Windows paths near the top of each file; edit them before running. Xilinx tools do not accept paths containing spaces.
-
-## Build and Run
-
-1. **Algorithms**: unzip the recordings into `data/BCICIV_2a_gdf/`, set the data paths, and run any script in `algorithms/`.
-2. **Model prep** (`python/`): `export_golden.py` → `dump_weights.py` (Keras 3 environment) → `rebuild_and_verify.py` → `fold_bn.py` → `gen_weights_header.py` → `gen_tb_hw.py` (Keras 2 environment).
-3. **HLS**: in Vitis HLS 2020.2, create a project with top function `eegnet`, source `hls/eegnet.cpp`, testbench `hls/eegnet_tb.cpp` plus the `tb_data/` folder written by `gen_tb_hw.py`, part `xc7a100tcsg324-1` and a 10 ns clock. Run C simulation and C synthesis, then export the IP (Vivado IP catalog format).
-4. **Vivado**: unzip the exported IP into `ip_repo/eegnet/` in a build directory and run `vivado -mode batch -source <repo>/vivado/build_vivado.tcl` there (set `DO_IMPL=1` for the bitstream).
-5. **Board**: program the bitstream, pick the baud rate with the switches, press CPU_RESET, then run `python python/host_sender.py --port COMx --baud 3000000`.
-
 ## Controls
 
 | Input | Function |

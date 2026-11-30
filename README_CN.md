@@ -160,16 +160,6 @@ docs/           图片和板上照片
 
 **数据**：标签和官方说明文档在 `data/` 里。18 个 `.gdf` 原始记录（约 605 MB）以 `BCICIV_2a_gdf.zip` 附在本仓库的 [Releases](https://github.com/WeiyaoHu/EEGNet-on-FPGA/releases) 中，详见 [data/README.md](data/README.md)。数据集由格拉茨工业大学为 [BCI Competition IV](https://www.bbci.de/competition/iv/) 采集，使用时请引用。
 
-脚本开头用的是 Windows 绝对路径，运行前请修改。Xilinx 工具不接受含空格的路径。
-
-## 构建与运行
-
-1. **算法**：把原始数据解压到 `data/BCICIV_2a_gdf/`，修改数据路径，然后运行 `algorithms/` 里的脚本。
-2. **模型准备**（`python/`）：`export_golden.py` → `dump_weights.py`（Keras 3 环境）→ `rebuild_and_verify.py` → `fold_bn.py` → `gen_weights_header.py` → `gen_tb_hw.py`（Keras 2 环境）。
-3. **HLS**：在 Vitis HLS 2020.2 中新建工程，顶层函数 `eegnet`，源文件 `hls/eegnet.cpp`，测试台 `hls/eegnet_tb.cpp` 加上 `gen_tb_hw.py` 生成的 `tb_data/` 文件夹，器件 `xc7a100tcsg324-1`，时钟 10 ns。依次运行 C 仿真、C 综合，再导出 IP（Vivado IP catalog 格式）。
-4. **Vivado**：把导出的 IP 解压到构建目录的 `ip_repo/eegnet/`，在该目录运行 `vivado -mode batch -source <repo>/vivado/build_vivado.tcl`（设 `DO_IMPL=1` 生成比特流）。
-5. **上板**：烧录比特流，用拨码开关选波特率，按 CPU_RESET，然后运行 `python python/host_sender.py --port COMx --baud 3000000`。
-
 ## 操作说明
 
 | 输入 | 功能 |
