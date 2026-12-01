@@ -153,7 +153,6 @@ hls/            EEGNet in HLS C++ (eegnet.h / eegnet.cpp / weights.h) and C test
 rtl/            top_eegnet, eegnet_ctrl, uart_rx, uart_tx, div_seq, seg7_display, debounce
 constraints/    Nexys A7 pin constraints + multicycle constraint
 sim/            system testbench, behavioral IP stub, Icarus Verilog / xsim scripts
-vivado/         Vivado batch build script
 data/           BCI IV 2a description (desc_2a.pdf) and true labels; recordings via Releases
 docs/           diagrams and board photos
 ```

@@ -153,7 +153,6 @@ hls/            HLS C++ 版 EEGNet（eegnet.h / eegnet.cpp / weights.h）和 C �
 rtl/            top_eegnet、eegnet_ctrl、uart_rx、uart_tx、div_seq、seg7_display、debounce
 constraints/    Nexys A7 管脚约束 + 多周期约束
 sim/            系统 testbench、IP 行为模型、Icarus Verilog / xsim 脚本
-vivado/         Vivado 批处理构建脚本
 data/           BCI IV 2a 说明文档（desc_2a.pdf）和真实标签；原始数据见 Releases
 docs/           图片和板上照片
 ```
