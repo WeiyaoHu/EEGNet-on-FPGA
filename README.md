@@ -133,7 +133,7 @@ From 115200 to 921600 the total time drops to 1/5, so the UART is the bottleneck
 
 ## Next Steps
 
-1. **Parallel Conv1**: the same idea as the shared-input parallelism in the Gomoku project. Conv1 accounts for about 98% of the MACs. At each (h, w), all 8 kernels read the same 125-sample input window, but the current loop computes one kernel at a time. Unrolling the output-channel loop (co) broadcasts each input value to 8 multipliers, so all 8 output channels are computed at once.
+1. **Parallel Conv1**: the same idea as the [shared-input parallelism in the Gomoku project](https://github.com/WeiyaoHu/GomokuAI-on-FPGA#nn-inference-engine-nntop). Conv1 accounts for about 98% of the MACs. At each (h, w), all 8 kernels read the same 125-sample input window, but the current loop computes one kernel at a time. Unrolling the output-channel loop (co) broadcasts each input value to 8 multipliers, so all 8 output channels are computed at once.
 2. **Remove floating point**: ELU computes exp with `expf` in floating point, which synthesizes floating-point cores that use many LUTs and DSPs.
 
 ## Repository Layout
