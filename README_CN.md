@@ -6,6 +6,8 @@
 
 这是南方科技大学《电子科学创新实验 III》课程的个人项目。
 
+本文档中的图示用于说明设计思路，技术细节均已对照代码核对。如有疏漏，欢迎通过 issue 指出。
+
 <p align="center">
   <img src="docs/images/board_demo.jpg" width="56%">
   <img src="docs/images/board.png" width="40%">

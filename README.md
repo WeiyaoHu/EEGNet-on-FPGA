@@ -6,6 +6,8 @@ Four-class motor-imagery EEG classification on a Nexys A7-100T FPGA. Three decod
 
 Individual project for the Electronic Science Innovation Lab III course at SUSTech.
 
+The diagrams in this README were made to explain the design. I have checked their technical details against the code, but if you spot any mistakes, please let me know by opening an issue.
+
 <p align="center">
   <img src="docs/images/board_demo.jpg" width="56%">
   <img src="docs/images/board.png" width="40%">
