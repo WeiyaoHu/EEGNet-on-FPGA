@@ -4,7 +4,7 @@
 
 Four-class motor-imagery EEG classification on a Nexys A7-100T FPGA. Three decoders are compared on BCI Competition IV 2a, and EEGNet is deployed on the board as an IP I wrote in Vitis HLS. Fusing the first two layers made it fit on-chip, and no accuracy was lost from the float model to the board.
 
-Individual project for the Electronic Science Innovation Lab III course at SUSTech.
+Individual project for the Electronic Science Innovation Lab III course at SUSTech. I cleaned up and organized the code and uploaded it to GitHub in November 2026.
 
 I made the diagrams in this README to explain how the design works, and I have already checked their technical details against the code. If you spot any mistakes, please let me know by opening an issue.
 
