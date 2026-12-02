@@ -177,7 +177,7 @@ docs/           图片和板上照片
 ## 参考
 
 1. V. J. Lawhern et al., "EEGNet: a compact convolutional neural network for EEG-based brain–computer interfaces," *J. Neural Eng.*, 15(5), 056013, 2018.
-2. G. A. Altuwaijri and G. Muhammad, "A Multibranch of Convolutional Neural Network Models for Electroencephalogram-Based Motor Imagery Classification," *Biosensors*, 12(1), 22, 2022。本项目的 MB-EEGNet 沿用其多分支结构，dropout 取值不同。
+2. G. A. Altuwaijri and G. Muhammad, "A Multibranch of Convolutional Neural Network Models for Electroencephalogram-Based Motor Imagery Classification," *Biosensors*, 12(1), 22, 2022.
 3. K. K. Ang, Z. Y. Chin, H. Zhang and C. Guan, "Filter Bank Common Spatial Pattern (FBCSP) in Brain-Computer Interface," *IJCNN*, 2008.
-4. C. Brunner, R. Leeb, G. R. Müller-Putz, A. Schlögl and G. Pfurtscheller, "BCI Competition 2008 – Graz data set A," 2008（`data/desc_2a.pdf`）。
-5. J. Duarte et al., "Fast inference of deep neural networks in FPGAs for particle physics," *JINST*, 13, P07027, 2018（hls4ml）。
+4. C. Brunner, R. Leeb, G. R. Müller-Putz, A. Schlögl and G. Pfurtscheller, "BCI Competition 2008 – Graz data set A," 2008.
+5. J. Duarte et al., "Fast inference of deep neural networks in FPGAs for particle physics," *JINST*, 13, P07027, 2018.
