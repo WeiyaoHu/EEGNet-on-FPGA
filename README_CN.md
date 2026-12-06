@@ -6,7 +6,7 @@
 
 这是南方科技大学《电子科学创新实验 III》课程的个人项目。代码于 2026 年 11 月整理后上传到 GitHub。
 
-本文档中的图示是我为说明设计思路而画的，技术细节均已对照代码核对。如有疏漏，欢迎通过 issue 指出。
+本文档中的图示是我为说明设计思路而画的，技术细节均已对照代码核对。如有疏漏，欢迎通过 issue 指出。我在 [Issues](https://github.com/WeiyaoHu/EEGNet-on-FPGA/issues?q=is%3Aissue) 里也写了不少对设计的思考，包括延迟和资源的拆解、预处理流程，以及实现实时推理需要做哪些改动，欢迎查看。
 
 <p align="center">
   <img src="docs/images/board_demo.jpg" width="56%">
