@@ -106,7 +106,7 @@ Fixed point: `ap_int<8>` input, `ap_fixed<18,8>` activations, `ap_fixed<16,4>` w
 - **Why it works**: at time step *w*, the depthwise layer only needs the 22 × 8 Layer-1 values of column *w*, not the whole Layer-1 output. Putting time in the outermost loop lets Layer 1 and Layer 2 alternate per time step: for *w* = 0 … 749, compute the column, use it, discard it.
 - **Unfused**: store all of Layer 1, 22 × 750 × 8 = 132,000 values → 317 BRAM blocks, 117%, does not fit.
 - **Fused**: store only one column, 22 × 8 = 176 values → 39 BRAM blocks, 14%.
-- Same computation and speed, only the loop order changes; the C simulation results are identical.
+- Same computation, only the loop order changes; the C simulation results are identical.
 
 ### Layer 3: Separable Convolution
 
