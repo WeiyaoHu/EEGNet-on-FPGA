@@ -122,7 +122,7 @@ Fixed point: `ap_int<8>` input, `ap_fixed<18,8>` activations, `ap_fixed<16,4>` w
 I did not add any pipeline or unroll pragmas. The HLS synthesis report, the synthesis log and the generated Verilog show what the tool did on its own:
 
 - **Latency**: 18,056,128 cycles (0.181 s at 100 MHz). The fused Conv1 + depthwise function takes 99.7% of it.
-- **Pipelining**: Vitis HLS automatically pipelined 7 loops. Conv1's 125-tap loop runs at II = 1, but with a single multiplier, so the 8 output channels are computed one after another.
+- **Pipelining**: Vitis HLS automatically pipelined 7 loops across the network (in Conv1, the depthwise and separable layers, both pooling layers and the dense layer). Conv1's 125-tap loop runs at II = 1, but with a single multiplier, so the 8 output channels are computed one after another.
 - **Unrolling**: to pipeline the outer loops, it fully unrolled the inner loops of the depthwise layer (22×) and the separable layer (16× and 16×), creating about 55 multipliers. Their operands are wider than the DSP48E1's 25 × 18, so each one takes 2 DSPs, which is why the IP uses 117 DSPs.
 - **Result**: Conv1, which does about 98% of the computation, is not parallel, while layers that take under 0.5% of the latency use most of the DSPs. Next Steps 1 and 2 address both.
 
