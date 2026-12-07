@@ -13,6 +13,10 @@ I made the diagrams in this README to explain how the design works, and I have a
   <img src="docs/images/board.png" width="40%">
 </p>
 
+**On-board demo**: the three digits on the left are the trial id, and the two on the right are the prediction and the true label (0 left hand, 1 right hand, 2 feet, 3 tongue). The true label is sent with each frame but kept in a separate register; it never enters the EEGNet IP and is only used for the display and the on-board confusion matrix.
+
+https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
+
 ## Key Results
 
 | Item | Result |
@@ -51,7 +55,7 @@ The dataset was recorded at Graz University of Technology: 22 EEG + 3 EOG channe
 
 ![Software side](docs/images/software_side.png)
 
-- **Preprocessing**: artifact trials marked → 1 Hz high-pass + ICA removes eye artifacts → 4–40 Hz band-pass + average reference → epoching (marked trials dropped) → per-channel z-score. ICA and z-score are fit on `AxxT` only and applied to `AxxE`, so no test information leaks into training.
+- **Preprocessing**: artifact trials marked → 1 Hz high-pass + ICA removes eye artifacts → 4–40 Hz band-pass + average reference → epoching (marked trials dropped) → per-channel z-score. ICA and z-score are fit on `AxxT` only and applied to `AxxE`, so no test information leaks into training. Both filters are zero-phase (MNE's default IIR filtering runs forward and then backward over the whole continuous recording), so each sample also depends on later samples. This is fine for offline evaluation, but real-time use needs causal filters (see Next Steps).
 - **Three methods, one pipeline**: FBCSP-LDA (5 sub-bands from 8–30 Hz, CSP log-variance features, shrinkage LDA); EEGNet-8,2; MB-EEGNet (three EEGNet branches with temporal kernels of 16, 32 and 64).
 - **Training (EEGNet)**: stratified 5-fold CV inside `AxxT`; Adam (lr 1e-3), batch 32, up to 200 epochs with early stopping (patience 40), dropout 0.5, max-norm and label smoothing 0.1. Some runs get stuck near chance on this small dataset, so a fold is retrained with a new seed if validation accuracy < 0.45 or κ < 0.10 (up to 10 tries). The final prediction averages the softmax of the 5 fold models.
 - **Training (MB-EEGNet)**: same CV, retry rule and ensembling, with per-branch dropout 0.1 / 0.2 / 0.3, no label smoothing, up to 300 epochs and up to 5 tries per fold.
