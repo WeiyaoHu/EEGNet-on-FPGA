@@ -119,7 +119,7 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 
 ### Vitis HLS 自动做了什么
 
-我没有添加任何 pipeline 或 unroll 指令。HLS 综合报告和日志显示了工具自己做的优化：
+我没有添加任何 pipeline 或 unroll 指令。HLS 综合报告、综合日志和生成的 Verilog 代码显示了工具自己做的优化：
 
 - **延迟**：18,056,128 个周期（100 MHz 下 0.181 s），其中融合后的 Conv1 + depthwise 函数占 99.7%。
 - **流水**：Vitis HLS 自动对 7 个循环做了流水。Conv1 的 125 抽头循环达到 II = 1，但只有一个乘法器，8 个输出通道一个接一个地算。
