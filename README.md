@@ -117,6 +117,15 @@ Fixed point: `ap_int<8>` input, `ap_fixed<18,8>` activations, `ap_fixed<16,4>` w
 
 ![Layer 3](docs/images/layer3_separable.png)
 
+### What Vitis HLS Did Automatically
+
+I did not add any pipeline or unroll pragmas. The HLS synthesis report and log show what the tool did on its own:
+
+- **Latency**: 18,056,128 cycles (0.181 s at 100 MHz). The fused Conv1 + depthwise function takes 99.7% of it.
+- **Pipelining**: Vitis HLS automatically pipelined 7 loops. Conv1's 125-tap loop runs at II = 1, but with a single multiplier, so the 8 output channels are computed one after another.
+- **Unrolling**: to pipeline the outer loops, it fully unrolled the inner loops of the depthwise layer (22×) and the separable layer (16× and 16×), creating about 55 multipliers. Their operands are wider than the DSP48E1's 25 × 18, so each one takes 2 DSPs, which is why the IP uses 117 DSPs.
+- **Result**: Conv1, which does about 98% of the computation, is not parallel, while layers that take under 0.5% of the latency use most of the DSPs. Next Steps 1 and 2 address both.
+
 ### Why Not hls4ml
 
 [hls4ml](https://github.com/fastmachinelearning/hls4ml) is an open-source tool that automatically converts a trained Keras / PyTorch model into HLS C++, which Vitis HLS then synthesizes into an inference circuit on the FPGA, so the network does not have to be written by hand. I first tried hls4ml 0.8.1. Rebuilding the Keras 3 model in Keras 2 and manually folding BatchNorm both matched the float model (error ~1e-7), but two problems blocked the rest:

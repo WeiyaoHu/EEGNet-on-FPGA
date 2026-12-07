@@ -117,6 +117,15 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 
 ![第 3 层](docs/images/layer3_separable.png)
 
+### Vitis HLS 自动做了什么
+
+我没有添加任何 pipeline 或 unroll 指令。HLS 综合报告和日志显示了工具自己做的优化：
+
+- **延迟**：18,056,128 个周期（100 MHz 下 0.181 s），其中融合后的 Conv1 + depthwise 函数占 99.7%。
+- **流水**：Vitis HLS 自动对 7 个循环做了流水。Conv1 的 125 抽头循环达到 II = 1，但只有一个乘法器，8 个输出通道一个接一个地算。
+- **展开**：为了让外层循环流水，工具把 depthwise 层（22 倍）和 separable 层（16 倍、16 倍）的内层循环完全展开，生成了约 55 个乘法器。这些乘法的位宽超过 DSP48E1 的 25 × 18，每个要占 2 个 DSP，所以 IP 用了 117 个 DSP。
+- **结果**：计算量占约 98% 的 Conv1 没有并行，而只占不到 0.5% 延迟的层却用掉了大部分 DSP。下一步的第 1、2 条就是针对这两点。
+
 ### 为什么不用 hls4ml
 
 [hls4ml](https://github.com/fastmachinelearning/hls4ml) 是一个开源工具，能把训练好的 Keras / PyTorch 模型自动转换成 HLS C++ 代码，再由 Vitis HLS 综合成 FPGA 上的推理电路，省去手写网络。我先试了 hls4ml 0.8.1。把 Keras 3 模型在 Keras 2 中重建、手动折叠 BatchNorm，这两步都与浮点模型一致（误差约 1e-7），但后面卡在两个问题上：
