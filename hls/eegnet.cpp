@@ -1,5 +1,6 @@
 // eegnet.cpp
-// EEGNet inference. All loops are sequential (no pipelining pragmas).
+// EEGNet inference. No pipelining/unrolling pragmas; Vitis HLS automatically pipelines
+// some loops and unrolls some others.
 
 #include "eegnet.h"
 #include "weights.h"

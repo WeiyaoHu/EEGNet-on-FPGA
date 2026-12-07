@@ -51,7 +51,7 @@ The dataset was recorded at Graz University of Technology: 22 EEG + 3 EOG channe
 
 ![Software side](docs/images/software_side.png)
 
-- **Preprocessing**: artifact trials dropped → ICA removes eye artifacts → 4–40 Hz band-pass + average reference → epoching → per-channel z-score. ICA and z-score are fit on `AxxT` only and applied to `AxxE`, so no test information leaks into training.
+- **Preprocessing**: artifact trials marked → 1 Hz high-pass + ICA removes eye artifacts → 4–40 Hz band-pass + average reference → epoching (marked trials dropped) → per-channel z-score. ICA and z-score are fit on `AxxT` only and applied to `AxxE`, so no test information leaks into training.
 - **Three methods, one pipeline**: FBCSP-LDA (5 sub-bands from 8–30 Hz, CSP log-variance features, shrinkage LDA); EEGNet-8,2; MB-EEGNet (three EEGNet branches with temporal kernels of 16, 32 and 64).
 - **Training (EEGNet)**: stratified 5-fold CV inside `AxxT`; Adam (lr 1e-3), batch 32, up to 200 epochs with early stopping (patience 40), dropout 0.5, max-norm and label smoothing 0.1. Some runs get stuck near chance on this small dataset, so a fold is retrained with a new seed if validation accuracy < 0.45 or κ < 0.10 (up to 10 tries). The final prediction averages the softmax of the 5 fold models.
 - **Training (MB-EEGNet)**: same CV, retry rule and ensembling, with per-branch dropout 0.1 / 0.2 / 0.3, no label smoothing, up to 300 epochs and up to 5 tries per fold.

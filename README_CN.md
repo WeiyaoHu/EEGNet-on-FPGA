@@ -51,7 +51,7 @@
 
 ![软件侧](docs/images/software_side.png)
 
-- **预处理**：剔除伪迹 trial → ICA 去眼电 → 4–40 Hz 带通 + 平均参考 → 截取 epoch → 逐通道 z-score。ICA 和 z-score 只在 `AxxT` 上拟合，再直接用到 `AxxE` 上，测试集信息不会泄漏进训练。
+- **预处理**：标记伪迹 trial → 1 Hz 高通 + ICA 去眼电 → 4–40 Hz 带通 + 平均参考 → 截取 epoch（剔除已标记的伪迹 trial）→ 逐通道 z-score。ICA 和 z-score 只在 `AxxT` 上拟合，再直接用到 `AxxE` 上，测试集信息不会泄漏进训练。
 - **三种方法，同一套流程**：FBCSP-LDA（8–30 Hz 分 5 个子频带，CSP 对数方差特征，shrinkage LDA）；EEGNet-8,2；MB-EEGNet（三个 EEGNet 分支，时间卷积核长度分别为 16、32、64）。
 - **训练（EEGNet）**：在 `AxxT` 内部做分层 5 折交叉验证；Adam（学习率 1e-3）、batch 32、最多 200 个 epoch 并早停（patience 40）、dropout 0.5、max-norm、label smoothing 0.1。数据量小，有些训练会卡在随机水平附近，所以如果验证集准确率 < 0.45 或 κ < 0.10，就换随机种子重训该折（最多 10 次）。最终预测是 5 个折模型 softmax 的平均。
 - **训练（MB-EEGNet）**：交叉验证、重训规则和集成方式相同；三个分支的 dropout 分别为 0.1 / 0.2 / 0.3，不用 label smoothing，最多 300 个 epoch，每折最多训练 5 次。
