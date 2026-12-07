@@ -27,6 +27,7 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 | On-board accuracy | 76.51%, κ 0.687 on 281 blind-test trials, the same as the FP32 model and the HLS C simulation |
 | Single inference | ~18 M clock cycles, 0.181 s at 100 MHz |
 | Layer fusion | IP BRAM 117% (does not fit) → 14% |
+| EEGNet IP resources | 5,839 LUT (9.2%) · 6,635 FF (5.2%) · 19.5 BRAM (14.4%) · 117 DSP (48.8%) |
 | Full system resources | 6,587 LUT (10.4%) · 7,372 FF (5.8%) · 27.5 BRAM (20.4%) · 118 DSP (49.2%) |
 | Timing | Single 100 MHz clock domain, WNS −38 ns → +0.606 ns |
 | End-to-end test | 281/281 trials, 0 timeouts; 450 s at 115200 baud → 70 s at 3 Mbaud |
