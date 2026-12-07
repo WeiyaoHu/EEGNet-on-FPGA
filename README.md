@@ -123,15 +123,15 @@ So I wrote the network directly in HLS C++.
 
 ## Baud Rate Comparison
 
-The PC sends the 16500 INT8 samples of each trial to the board over UART and reads back the prediction. The baud rate is selected with the switches; measured over 281 trials:
+The PC sends the 16500 INT8 samples of each trial to the board over UART and reads back the prediction. The baud rate is selected with the switches. All three were run on the board over 281 trials, but the time at 921600 was not recorded, so that row is an estimate (UART transfer + 0.181 s inference + the ~0.013 s overhead measured at 3 Mbaud).
 
 | Baud rate | Total for 281 trials | Per trial | Inference share |
 |---|---|---|---|
 | 115200 | ~450 s | ~1.60 s | ~11% |
-| 921600 | ~90 s | ~0.32 s | ~57% |
+| 921600 | not recorded (est. ~105 s) | est. ~0.37 s | est. ~48% |
 | 3 Mbaud | ~70 s | ~0.25 s | ~72% |
 
-From 115200 to 921600 the total time drops to 1/5, so the UART is the bottleneck there. From 921600 to 3 Mbaud it is only about 22% faster, because inference (0.181 s) already takes about 72% of the 0.25 s per trial. Further speed-up has to come from the IP itself.
+At 115200 the UART takes almost 90% of each trial. At 3 Mbaud inference (0.181 s) already takes about 72% of the 0.25 s per trial, so further speed-up has to come from the IP itself.
 
 ## Next Steps
 
