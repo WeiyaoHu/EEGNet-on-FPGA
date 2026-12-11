@@ -32,6 +32,19 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 | Timing | Single 100 MHz clock domain, WNS −38 ns → +0.606 ns |
 | End-to-end test | 281/281 trials, 0 timeouts; 450 s at 115200 baud → 70 s at 3 Mbaud |
 
+### Vivado Reports (post-implementation)
+
+![Utilization by hierarchy](docs/images/vivado_utilization.png)
+
+![Timing summary](docs/images/vivado_timing.png)
+
+<p align="center">
+  <img src="docs/images/vivado_power.png" width="64%">
+  <img src="docs/images/vivado_device.png" width="30%">
+</p>
+
+Left: power report (vectorless estimate, so confidence is low). Right: placed design on the XC7A100T.
+
 ## Project Flow
 
 ![Project flow](docs/images/project_flow.png)
@@ -120,6 +133,10 @@ Fixed point: `ap_int<8>` input, `ap_fixed<18,8>` activations, `ap_fixed<16,4>` w
 ### What Vitis HLS Did Automatically
 
 I did not add any pipeline or unroll pragmas. The HLS synthesis report, the synthesis log and the generated Verilog show what the tool did on its own:
+
+![Vitis HLS loop report](docs/images/hls_loops.png)
+
+Loop names follow the source line numbers in `hls/eegnet.cpp`; for example, `VITIS_LOOP_28_4` is Conv1's 125-tap loop. The BRAM / DSP / FF / LUT columns are HLS estimates; the post-implementation numbers are in Key Results.
 
 - **Latency**: 18,056,128 cycles (0.181 s at 100 MHz). The fused Conv1 + depthwise function takes 99.7% of it.
 - **Pipelining**: Vitis HLS automatically pipelined 7 loops across the network (in Conv1, the depthwise and separable layers, both pooling layers and the dense layer). Conv1's 125-tap loop runs at II = 1, but with a single multiplier, so the 8 output channels are computed one after another.

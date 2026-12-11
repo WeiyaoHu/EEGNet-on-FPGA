@@ -32,6 +32,19 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 | 时序 | 单一 100 MHz 时钟域，WNS −38 ns → +0.606 ns |
 | 端到端测试 | 281/281 条成功，0 超时；115200 波特率下 450 s → 3 Mbaud 下 70 s |
 
+### Vivado 报告（实现后）
+
+![按层次的资源占用](docs/images/vivado_utilization.png)
+
+![时序总结](docs/images/vivado_timing.png)
+
+<p align="center">
+  <img src="docs/images/vivado_power.png" width="64%">
+  <img src="docs/images/vivado_device.png" width="30%">
+</p>
+
+左：功耗报告（无仿真激活数据的估算，置信度低）。右：XC7A100T 上的布局结果。
+
 ## 项目流程
 
 ![项目流程](docs/images/project_flow.png)
@@ -120,6 +133,10 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 ### Vitis HLS 自动做了什么
 
 我没有添加任何 pipeline 或 unroll 指令。HLS 综合报告、综合日志和生成的 Verilog 代码显示了工具自己做的优化：
+
+![Vitis HLS 循环报告](docs/images/hls_loops.png)
+
+循环名里的数字是 `hls/eegnet.cpp` 中的行号，例如 `VITIS_LOOP_28_4` 就是 Conv1 的 125 抽头循环。BRAM / DSP / FF / LUT 这几列是 HLS 的估计值，实现后的实际数字见主要结果。
 
 - **延迟**：18,056,128 个周期（100 MHz 下 0.181 s），其中融合后的 Conv1 + depthwise 函数占 99.7%。
 - **流水**：Vitis HLS 自动对网络中的 7 个循环做了流水（分布在 Conv1、depthwise 层、separable 层、两个池化层和全连接层）。Conv1 的 125 抽头循环达到 II = 1，但只有一个乘法器，8 个输出通道一个接一个地算。
