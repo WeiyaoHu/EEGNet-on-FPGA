@@ -43,8 +43,6 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
   <img src="docs/images/vivado_device.png" width="30%">
 </p>
 
-Left: power report (vectorless estimate, so confidence is low). Right: placed design on the XC7A100T.
-
 ## Project Flow
 
 ![Project flow](docs/images/project_flow.png)

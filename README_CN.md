@@ -43,8 +43,6 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
   <img src="docs/images/vivado_device.png" width="30%">
 </p>
 
-左：功耗报告（无仿真激活数据的估算，置信度低）。右：XC7A100T 上的布局结果。
-
 ## 项目流程
 
 ![项目流程](docs/images/project_flow.png)
