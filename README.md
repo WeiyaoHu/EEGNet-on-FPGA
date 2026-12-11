@@ -6,7 +6,7 @@ Four-class motor-imagery EEG classification on a Nexys A7-100T FPGA. Three decod
 
 Individual project for the Electronic Science Innovation Lab III course at SUSTech. I cleaned up and organized the code and uploaded it to GitHub in November 2026.
 
-I made the diagrams in this README to explain how the design works, and I have already checked their technical details against the code. If you spot any mistakes, please let me know by opening an issue. I have also written up more of my thinking on the design in the [Issues](https://github.com/WeiyaoHu/EEGNet-on-FPGA/issues?q=is%3Aissue), including latency and resource breakdowns, the preprocessing pipeline, and what it would take to run the system in real time. Feel free to have a look.
+I made the conceptual diagrams in this README to explain how the design works, and I have already checked their technical details against the code. If you spot any mistakes, please let me know by opening an issue. I have also written up more of my thinking on the design in the [Issues](https://github.com/WeiyaoHu/EEGNet-on-FPGA/issues?q=is%3Aissue), including latency and resource breakdowns, the preprocessing pipeline, and what it would take to run the system in real time. Feel free to have a look.
 
 <p align="center">
   <img src="docs/images/board_demo.jpg" width="56%">
