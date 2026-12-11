@@ -136,8 +136,6 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 
 ![Vitis HLS 循环报告](docs/images/hls_loops.png)
 
-循环名里的数字是 `hls/eegnet.cpp` 中的行号，例如 `VITIS_LOOP_28_4` 就是 Conv1 的 125 抽头循环。BRAM / DSP / FF / LUT 这几列是 HLS 的估计值，实现后的实际数字见主要结果。
-
 - **延迟**：18,056,128 个周期（100 MHz 下 0.181 s），其中融合后的 Conv1 + depthwise 函数占 99.7%。
 - **流水**：Vitis HLS 自动对网络中的 7 个循环做了流水（分布在 Conv1、depthwise 层、separable 层、两个池化层和全连接层）。Conv1 的 125 抽头循环达到 II = 1，但只有一个乘法器，8 个输出通道一个接一个地算。
 - **展开**：为了让外层循环流水，工具把 depthwise 层（22 倍）和 separable 层（16 倍、16 倍）的内层循环完全展开，生成了约 55 个乘法器。这些乘法的位宽超过 DSP48E1 的 25 × 18，每个要占 2 个 DSP，所以 IP 用了 117 个 DSP。

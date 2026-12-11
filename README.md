@@ -136,8 +136,6 @@ I did not add any pipeline or unroll pragmas. The HLS synthesis report, the synt
 
 ![Vitis HLS loop report](docs/images/hls_loops.png)
 
-Loop names follow the source line numbers in `hls/eegnet.cpp`; for example, `VITIS_LOOP_28_4` is Conv1's 125-tap loop. The BRAM / DSP / FF / LUT columns are HLS estimates; the post-implementation numbers are in Key Results.
-
 - **Latency**: 18,056,128 cycles (0.181 s at 100 MHz). The fused Conv1 + depthwise function takes 99.7% of it.
 - **Pipelining**: Vitis HLS automatically pipelined 7 loops across the network (in Conv1, the depthwise and separable layers, both pooling layers and the dense layer). Conv1's 125-tap loop runs at II = 1, but with a single multiplier, so the 8 output channels are computed one after another.
 - **Unrolling**: to pipeline the outer loops, it fully unrolled the inner loops of the depthwise layer (22×) and the separable layer (16× and 16×), creating about 55 multipliers. Their operands are wider than the DSP48E1's 25 × 18, so each one takes 2 DSPs, which is why the IP uses 117 DSPs.
