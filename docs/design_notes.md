@@ -45,3 +45,7 @@ The left side is the trial number, and the right side is the prediction and the 
 ### Reply 4
 
 I'll answer your second question later.
+
+### Reply 5
+
+Honestly, I want to try these optimizations on the board, but first I need to borrow a board of that model from my lab, since I returned it after finishing the project. Still, I estimate that after parallelizing, it should take about 23–24 ms at 100 MHz, 7–8 times faster than the current 181 ms. After doing this, I think it should be very reasonable: neither BRAM bandwidth nor the number of DSPs is the bottleneck (as long as the Conv1 weights are partitioned by output channel). After parallelizing, Conv1 should still take most of the latency. If I want to speed it up further, I can parallelize Conv1's 22 input channels too. At that point resources may become the bottleneck (not enough DSPs and not enough read ports on the input BRAM). If DSPs run short, I can try partial unrolling; if the read ports run short, I can change how the input is stored.
