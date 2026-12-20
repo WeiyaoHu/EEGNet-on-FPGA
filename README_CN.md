@@ -117,7 +117,7 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 
 ### 层融合
 
-![层融合](docs/images/layer_fusion.png)
+![层融合](docs/images/layer_fusion_cn.png)
 
 - **为什么可行**：在时间步 *w*，depthwise 层只需要第 1 层在第 *w* 列的 22 × 8 个值，不需要第 1 层的全部输出。把时间放在最外层循环，第 1 层和第 2 层就能按时间步交替进行：*w* = 0 … 749，每次算出一列、用掉、丢弃。
 - **不融合**：存下第 1 层全部输出，22 × 750 × 8 = 132,000 个值 → 317 个 BRAM 块，117%，放不下。
