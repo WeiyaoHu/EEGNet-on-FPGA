@@ -61,3 +61,7 @@ No, I got part of that wrong. Conv1 itself uses very few DSPs. Most of the DSPs 
 ### Reply 8
 
 Just to clear up any confusion, even though I fused Conv1 and the depthwise layer, I can still look at the computation in each layer separately. You can see how this works in the [code](https://github.com/WeiyaoHu/EEGNet-on-FPGA/blob/main/hls/eegnet.cpp#L21-L47) and the [diagram](https://github.com/WeiyaoHu/EEGNet-on-FPGA/blob/main/docs/images/layer_fusion.png).
+
+### Reply 9
+
+I also checked the report. It turns out the multiplier in my current Conv1 implementation only uses one DSP. The inner loop runs at II = 1, so once the pipeline is full, it can sustain 1 MAC/DSP/cycle. Even though I cast both operands to 32 bits before multiplying, HLS automatically trimmed them down to 28 × 15 bits (8 × 13 effective bits), and Vivado ended up using just one DSP. For most of the multipliers in the depthwise and separable layers, though, the tools didn't manage to get them down to one DSP each.

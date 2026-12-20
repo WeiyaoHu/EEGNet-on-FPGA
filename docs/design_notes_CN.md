@@ -61,3 +61,7 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 ### 回复 8
 
 再补充一下，以免产生误解，我虽然把Conv1和depthwise做了层融合，但两者的计算依然可以分开分析，详见[代码](https://github.com/WeiyaoHu/EEGNet-on-FPGA/blob/main/hls/eegnet.cpp#L21-L47)以及[示意图](https://github.com/WeiyaoHu/EEGNet-on-FPGA/blob/main/docs/images/layer_fusion.png)。
+
+### 回复 9
+
+以及我核对了一下 report，我目前的 Conv1 实际上乘法器只用了一个 DSP，内层循环 II=1，流水线稳态下可以达到 1 MAC/DSP/周期。虽然我之前的写法是把两个因子都转成 32 位，但 HLS 在这块自动压到了 28×15 位（实际有效位宽是 8×13），最终 Vivado 只用了一个 DSP。只是 Depthwise 和 Separable 层的大部分乘法器没能自动压到一个 DSP。
