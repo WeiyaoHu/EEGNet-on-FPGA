@@ -53,3 +53,11 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 ### 回复 6
 
 我的 IP 内部只有输入是 INT8，其他是定点。我在乘法前把因子都转成了32位，综合出来（hls自己压到了28位\*20位左右）的乘法器超过了 DSP48E1 的 25×18，每个要 2 个 DSP，所以现在大约是 0.5 MAC/DSP/周期。这个地方当时我没认真考虑，按说应该Conv1就8\*13就行，这样就是1 MAC/DSP/周期，能省掉很多DSP。板子我应该能搞到手，搞到后我试试。脚本方便的话可以放成 gist，我想看看。
+
+### 回复 7
+
+不对，我的说法有误，应该说Conv1本身没用多少dsp，主要是 Depthwise 和 Separable 层用了 52 个双 DSP 乘法器，占了 104 个 DSP。我之前也说了可以减少这两层的展开，然后展开Conv1。实际上Depthwise 和 Separable层即使展开，大部分乘法也有机会压到一个 DSP，达到1mac/dsp/周期。
+
+### 回复 8
+
+再补充一下，以免产生误解，我虽然把Conv1和depthwise做了层融合，但两者的计算依然可以分开分析，详见[代码](https://github.com/WeiyaoHu/EEGNet-on-FPGA/blob/main/hls/eegnet.cpp#L21-L47)以及[示意图](https://github.com/WeiyaoHu/EEGNet-on-FPGA/blob/main/docs/images/layer_fusion.png)。

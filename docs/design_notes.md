@@ -53,3 +53,11 @@ Honestly, I want to try these optimizations on the board, but first I need to bo
 ### Reply 6
 
 Inside my IP, only the input is INT8; everything else is fixed point. I cast the factors to 32 bits before multiplying, so the synthesized multipliers (HLS trimmed them down to about 28 bits × 20 bits on its own) are wider than the 25×18 multiplier of a DSP48E1, and each one needs 2 DSPs. So right now it's about 0.5 MAC/DSP/cycle. I didn't think this through carefully at the time. Conv1 should really only need 8 × 13, which would give 1 MAC/DSP/cycle and save a lot of DSPs. I should be able to get the board, and I'll try it once I have it. If it's convenient, you could put the script in a gist; I'd like to take a look.
+
+### Reply 7
+
+No, I got part of that wrong. Conv1 itself uses very few DSPs. Most of the DSPs go to the depthwise and separable layers. Between them they have 52 multipliers that use 2 DSPs each, so that's 104 DSPs. As I mentioned earlier, I could unroll the loops in those two layers a bit less and unroll the output channel loop in Conv1. Even if I keep the same amount of unrolling in those two layers, I think I could get most of those multiplications down to one DSP each. That could give me 1 MAC/DSP/cycle.
+
+### Reply 8
+
+Just to clear up any confusion, even though I fused Conv1 and the depthwise layer, I can still look at the computation in each layer separately. You can see how this works in the [code](https://github.com/WeiyaoHu/EEGNet-on-FPGA/blob/main/hls/eegnet.cpp#L21-L47) and the [diagram](https://github.com/WeiyaoHu/EEGNet-on-FPGA/blob/main/docs/images/layer_fusion.png).
