@@ -11,6 +11,8 @@ I followed up on the ideas I discussed in [Issue #2](https://github.com/WeiyaoHu
 
 ### On-board comparison
 
+**Both videos are played at normal speed (1×), with no speed-up.**
+
 Watch the three digits on the left to follow the trial number.
 
 **Optimized · 281 trials in 7.76 s**
