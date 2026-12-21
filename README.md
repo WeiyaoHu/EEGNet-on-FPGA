@@ -21,6 +21,8 @@ https://github.com/user-attachments/assets/6665ddd9-6bc0-4fd1-bf57-6d79af760f07
 
 https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 
+**Some explanations**: the three digits on the left are the trial id, and the two on the right are the prediction and the true label (0 left hand, 1 right hand, 2 feet, 3 tongue). The true label is sent with each frame but kept in a separate register; it never enters the EEGNet IP and is only used for the display and the on-board confusion matrix.
+
 ### Performance and FPGA resources
 
 | Same board, 100 MHz | Original | Optimized | Change |
@@ -49,8 +51,6 @@ I made the conceptual diagrams in this README to explain how the design works, a
   <img src="docs/images/board_demo.jpg" width="56%">
   <img src="docs/images/board.png" width="40%">
 </p>
-
-**On-board demo**: the three digits on the left are the trial id, and the two on the right are the prediction and the true label (0 left hand, 1 right hand, 2 feet, 3 tongue). The true label is sent with each frame but kept in a separate register; it never enters the EEGNet IP and is only used for the display and the on-board confusion matrix.
 
 ## Key Results
 

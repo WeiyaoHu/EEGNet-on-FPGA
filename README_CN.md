@@ -21,6 +21,8 @@ https://github.com/user-attachments/assets/6665ddd9-6bc0-4fd1-bf57-6d79af760f07
 
 https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 
+**一些说明**：数码管左边三位是 trial 序号，右边两位依次是预测值和真实值（0 左手、1 右手、2 脚、3 舌头）。真实标签随数据帧一起发给 FPGA，但存在单独的寄存器里，不进入 EEGNet IP 的输入，只用于数码管显示和板上统计混淆矩阵。
+
 ### 性能与 FPGA 资源对比
 
 | 同一块板，100 MHz | 原版 | 优化版 | 相对变化 |
@@ -49,8 +51,6 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
   <img src="docs/images/board_demo.jpg" width="56%">
   <img src="docs/images/board.png" width="40%">
 </p>
-
-**板上演示**：数码管左边三位是 trial 序号，右边两位依次是预测值和真实值（0 左手、1 右手、2 脚、3 舌头）。真实标签随数据帧一起发给 FPGA，但存在单独的寄存器里，不进入 EEGNet IP 的输入，只用于数码管显示和板上统计混淆矩阵。
 
 ## 主要结果
 
