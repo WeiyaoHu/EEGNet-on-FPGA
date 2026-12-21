@@ -65,3 +65,9 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 ### 回复 9
 
 以及我核对了一下 report，我目前的 Conv1 实际上乘法器只用了一个 DSP，内层循环 II=1，流水线稳态下可以达到 1 MAC/DSP/周期。虽然我之前的写法是把两个因子都转成 32 位，但 HLS 在这块自动压到了 28×15 位（实际有效位宽是 8×13），最终 Vivado 只用了一个 DSP。只是 Depthwise 和 Separable 层的大部分乘法器没能自动压到一个 DSP。
+
+### 回复 10
+
+https://github.com/user-attachments/assets/6665ddd9-6bc0-4fd1-bf57-6d79af760f07
+
+优化成功了！我展开了 Conv1，压缩了乘法位宽（DSP 占用变少了），用了 6M 波特率，加了传输和推理之间的 ping-pong buffer。相比之前的版本，纯推理速度提升了约 7.89 倍，端到端吞吐量提升了约 8.69 倍，预测结果完全一致。我准备先更新一下 README，展示资源占用和实测结果，过段时间整理好代码再开源。

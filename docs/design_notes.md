@@ -65,3 +65,9 @@ Just to clear up any confusion, even though I fused Conv1 and the depthwise laye
 ### Reply 9
 
 I also checked the report. It turns out the multiplier in my current Conv1 implementation only uses one DSP. The inner loop runs at II = 1, so once the pipeline is full, it can sustain 1 MAC/DSP/cycle. Even though I cast both operands to 32 bits before multiplying, HLS automatically trimmed them down to 28 × 15 bits (8 × 13 effective bits), and Vivado ended up using just one DSP. For most of the multipliers in the depthwise and separable layers, though, the tools didn't manage to get them down to one DSP each.
+
+### Reply 10
+
+https://github.com/user-attachments/assets/6665ddd9-6bc0-4fd1-bf57-6d79af760f07
+
+The optimizations worked! I unrolled the output channel loop in Conv1 and narrowed the operands going into the multipliers (so I ended up using fewer DSPs). I also bumped the baud rate up to 6 Mbaud and added a ping-pong buffer so I could overlap data transfer with inference. Compared with the previous version, inference alone is about 7.89× as fast according to the HLS report, and I measured an 8.69× increase in end-to-end throughput on the board. The predictions were exactly the same. I'll update the README first with the resource usage and test results, then open-source the code once I've cleaned it up a bit.
