@@ -2,6 +2,43 @@
 
 [中文](README_CN.md)
 
+## Good news! The optimizations worked 🎉
+
+> [!TIP]
+> **8.69× the original end-to-end throughput** on the same Nexys A7-100T. All 281 trials took **7.76 s** instead of **67.48 s**, and **all 281 predictions stayed the same**.
+
+I followed up on the ideas I discussed in [Issue #2](https://github.com/WeiyaoHu/EEGNet-on-FPGA/issues/2), the [Design Notes](docs/design_notes.md) and [Next Steps](#next-steps). I tested both versions on the same board. I'll open-source the optimized code once I've cleaned it up. The code in this repo and the sections below this update still describe the original version.
+
+### On-board comparison
+
+Watch the three digits on the left. They show the trial number. Both previews play at normal speed and cover 8 seconds. Click either one for the full video.
+
+**Optimized · 281 trials in 7.76 s**
+
+[![Optimized FPGA demo showing trial IDs 000 through 280](docs/videos/optimized.gif)](docs/videos/optimized.mp4)
+
+**Original · 281 trials in 67.48 s** (excerpt)
+
+[![Original FPGA demo showing the trial counter advancing more slowly](docs/videos/original.gif)](https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b)
+
+### Performance and FPGA resources
+
+| Same board, 100 MHz | Original | Optimized | Change |
+|---|---:|---:|---:|
+| PC → FPGA → PC, 281 trials | 67.48 s | **7.76 s** | **8.69× throughput** |
+| Inference per trial (HLS) | 180.56 ms | **22.89 ms** | **7.89× speedup** |
+| Accuracy on A01E | 215/281 (76.51%) | 215/281 (76.51%) | Unchanged |
+| DSPs | 118 (49.17%) | **89 (37.08%)** | **−24.58%** |
+| LUTs | 6,587 (10.39%) | 7,377 (11.64%) | +11.99% |
+| FFs | 7,372 (5.81%) | 7,457 (5.88%) | +1.15% |
+| BRAM tiles | 27.5 (20.37%) | 34 (25.19%) | +23.64% |
+
+I timed all 281 preprocessed trials from the first PC send to the last reply. The optimized time is the average of three runs. I calculated inference latency from the HLS cycle counts. Resource counts cover the whole design, with the percentage of the chip used in parentheses.
+
+---
+
+## Original project
+
 Four-class motor-imagery EEG classification on a Nexys A7-100T FPGA. Three decoders are compared on BCI Competition IV 2a, and EEGNet is deployed on the board as an IP I wrote in Vitis HLS. Fusing the first two layers made it fit on-chip, and no accuracy was lost from the float model to the board.
 
 Individual project for the Electronic Science Innovation Lab III course at SUSTech. I cleaned up and organized the code and uploaded it to GitHub in November 2026.
@@ -14,8 +51,6 @@ I made the conceptual diagrams in this README to explain how the design works, a
 </p>
 
 **On-board demo**: the three digits on the left are the trial id, and the two on the right are the prediction and the true label (0 left hand, 1 right hand, 2 feet, 3 tongue). The true label is sent with each frame but kept in a separate register; it never enters the EEGNet IP and is only used for the display and the on-board confusion matrix.
-
-https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 
 ## Key Results
 
