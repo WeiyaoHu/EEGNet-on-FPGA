@@ -11,15 +11,15 @@
 
 ### 上板视频对比
 
-看数码管左边三位的 trial 序号。两段预览都是原速播放的 8 秒画面，点击预览可以打开完整视频。
+看数码管左边三位的 trial 序号。
 
 **优化版 · 281 条用时 7.76 秒**
 
-[![优化版上板演示，trial 序号从 000 跑到 280](docs/videos/optimized.gif)](docs/videos/optimized.mp4)
+https://github.com/user-attachments/assets/6665ddd9-6bc0-4fd1-bf57-6d79af760f07
 
 **原版 · 281 条用时 67.48 秒**（片段）
 
-[![原版上板演示，观察左侧 trial 序号的变化](docs/videos/original.gif)](https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b)
+https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 
 ### 性能与 FPGA 资源对比
 

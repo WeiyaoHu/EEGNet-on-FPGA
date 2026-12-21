@@ -11,15 +11,15 @@ I followed up on the ideas I discussed in [Issue #2](https://github.com/WeiyaoHu
 
 ### On-board comparison
 
-Watch the three digits on the left. They show the trial number. Both previews play at normal speed and cover 8 seconds. Click either one for the full video.
+Watch the three digits on the left to follow the trial number.
 
 **Optimized · 281 trials in 7.76 s**
 
-[![Optimized FPGA demo showing trial IDs 000 through 280](docs/videos/optimized.gif)](docs/videos/optimized.mp4)
+https://github.com/user-attachments/assets/6665ddd9-6bc0-4fd1-bf57-6d79af760f07
 
 **Original · 281 trials in 67.48 s** (excerpt)
 
-[![Original FPGA demo showing the trial counter advancing more slowly](docs/videos/original.gif)](https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b)
+https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 
 ### Performance and FPGA resources
 
