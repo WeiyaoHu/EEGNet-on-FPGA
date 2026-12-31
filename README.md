@@ -43,6 +43,38 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 
 I timed all 281 preprocessed trials from the first PC send to the last reply. The optimized time is the average of three runs. I calculated inference latency from the HLS cycle counts. Resource counts cover the whole design, with the percentage of the chip used in parentheses.
 
+## Consistency checks
+
+After reducing the multiplier input widths, I wanted to see whether any of the scores had changed. Each A01E trial produces four scores before softmax (logits), one per class. That gave me **281 × 4 = 1,124 logits** to compare. The class with the highest score (`argmax`) is the prediction.
+
+| Comparison | What I checked | Matches |
+|---|---|---:|
+| Original vs. optimized fixed-point C++ | All four logits per trial, bit for bit | **1,124/1,124** |
+| Original vs. optimized FPGA | Predicted class returned over UART | **281/281** |
+| Each FPGA version vs. its C++ model | Predicted class | **281/281** for each |
+| Fixed-point C++ and FPGA vs. the FP32 reference | Predicted class | **280/281** for each |
+
+I used the same INT8 inputs for both versions in the [C++ comparison](optimized/sim/compare.cpp). Both store the logits as [`ap_fixed<18, 8>`](hls/eegnet.h#L42), with a step of 1/1024. **The bit-for-bit result applies to the two C++ implementations.** The board sends back the trial ID and predicted class over UART, so I could only check the class on hardware.
+
+### How close were the scores to FP32?
+
+I first [quantized the inputs to INT8 and converted them back to float](python/export_golden.py#L214-L219) while keeping the model in FP32. All **281/281** predictions stayed the same in that test.
+
+For the **logits**, I took the FP32 scores directly from the final dense layer before softmax and compared them with the fixed-point C++ outputs. None of the 1,124 scores matched exactly. The mean absolute error was **0.01868**, and **1,059 of 1,124** scores differed by less than 0.05.
+
+For the **class probabilities**, I applied softmax to the fixed-point logits on the PC and compared them with the [FP32 probabilities](python/export_golden.py#L180-L183) saved in `logits_float.npy`. The mean absolute difference was **0.236 percentage points**, with **1,072 of 1,124** differences below one percentage point.
+
+### Why did accuracy stay the same?
+
+Only **trial 260** (zero-based) had a different prediction between FP32 and fixed point. The two highest scores were close enough to switch places. Here are the logits rounded to four decimal places.
+
+| Model | Left hand (0) | Right hand (1) | Feet (2) | Tongue (3) | Prediction |
+|---|---:|---:|---:|---:|---|
+| FP32 | 0.7499 | −1.5293 | −0.0088 | **0.7640** | Tongue |
+| Both fixed-point C++ versions | **0.7451** | −1.5283 | −0.0264 | 0.7373 | Left hand |
+
+The true class was **feet (2)**. Both predictions were wrong, so the FP32 model, both C++ versions and both FPGA versions all got **215/281 correct (76.51%)**.
+
 ---
 
 ## Original project
@@ -99,8 +131,6 @@ I made the conceptual diagrams in this README to explain how the design works, a
 3. **HLS design**: EEGNet written directly in HLS C++ (`eegnet.cpp`, ~120 lines) after hls4ml failed. The first synthesis needed 117% of the BRAM; fusing Conv1 and the depthwise layer brought it down to 14%.
 4. **System integration**: ~550 lines of Verilog: UART frame protocol, control FSM, dual-port input BRAM, on-board argmax and confusion matrix, 7-segment display. Timing closed from WNS −38 ns to +0.6 ns at 100 MHz.
 5. **On-board test**: the PC sends 281 test trials one by one; all succeed, with 76.51% accuracy and κ 0.687.
-
-All 1,124 logits matched bit for bit between the two fixed-point C++ implementations. On the board, UART returns the predicted class. Both versions agreed on all 281 trials. Compared with the FP32 reference, 280 of 281 predictions matched. The only difference was trial 260 (zero-based), which both models got wrong, so accuracy stayed the same.
 
 ## Data and Software Side
 
