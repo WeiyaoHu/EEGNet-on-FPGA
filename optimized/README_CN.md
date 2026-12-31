@@ -13,7 +13,9 @@
 | Opt2 | 6 Mbaud | 2 · 最多两条在途 | 22.89 ms | 9.03 s |
 | **Opt2** | **6 Mbaud** | **0 · 连续发送** | **22.89 ms** | **7.76 s** |
 
-我用同一个 [Python 上位机](send.py) 计时，从发出第一帧到收到最后一条回包。连续发送三轮平均 **36.2 条/秒**，吞吐率是原版的 **8.69 倍**。其他配置各测一轮。七轮测试中，每轮 281 条预测都与定点 C++ 一致，准确率均为 **76.51%**。
+我用同一个 [Python 上位机](send.py) 计时，从发出第一帧到收到最后一条回包。连续发送三轮平均 **36.2 条/秒**，吞吐率是原版的 **8.69 倍**。其他配置各测一轮。
+
+七轮测试中，每轮 UART 回传的预测类别（`argmax`）都与定点 C++ 一致（**281/281**），准确率均为 **76.51%**。
 
 ## 构建 Opt2
 
@@ -33,6 +35,8 @@ python -m pip install numpy pyserial
 python frames.py
 python compare.py --hls C:\Xilinx\Vitis_HLS\2020.2
 ```
+
+[C++ 测试](sim/compare.cpp#L22-L33)逐位比较每条 trial 的 4 个 logits，原版和优化版的 **1,124 个 logits 全部逐位一致（bit-exact）**。上板时，[`--check-fixed`](send.py#L86-L89) 只核对 UART 返回的预测类别（`argmax`）。
 
 通过 JTAG 加载 Opt2，将 **SW1 和 SW0 都拨到 ON**（6 Mbaud），每轮开始前按一下 **CPU RESET**。
 

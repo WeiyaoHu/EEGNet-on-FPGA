@@ -13,7 +13,9 @@
 | Opt2 | 6 Mbaud | 2 · up to two in flight | 22.89 ms | 9.03 s |
 | **Opt2** | **6 Mbaud** | **0 · streaming** | **22.89 ms** | **7.76 s** |
 
-I used the same [Python sender](send.py) to time each batch from the first send to the last reply. Streaming averaged **36.2 trials/s** over three runs, **8.69×** the original throughput. I ran each other configuration once. All seven runs matched the fixed-point C++ predictions on **281/281** trials, with **76.51% accuracy**.
+I used the same [Python sender](send.py) to time each batch from the first send to the last reply. Streaming averaged **36.2 trials/s** over three runs, **8.69×** the original throughput. I ran each other configuration once.
+
+In all seven runs, the class returned over UART (`argmax`) matched the fixed-point C++ prediction on **281/281** trials. Accuracy was **76.51%** each time.
 
 ## Build Opt2
 
@@ -33,6 +35,8 @@ python -m pip install numpy pyserial
 python frames.py
 python compare.py --hls C:\Xilinx\Vitis_HLS\2020.2
 ```
+
+The [C++ test](sim/compare.cpp#L22-L33) checks all four logits per trial. The original and optimized versions were **bit-exact on all 1,124 logits**. On the board, [`--check-fixed`](send.py#L86-L89) compares only the predicted class (`argmax`).
 
 Load Opt2 over JTAG, set **SW1 and SW0 both ON** for 6 Mbaud and press **CPU RESET** before each run.
 

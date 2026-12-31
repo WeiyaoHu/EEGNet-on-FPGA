@@ -5,7 +5,7 @@
 ## Good news! The optimizations worked 🎉
 
 > [!TIP]
-> **8.69× the original end-to-end throughput** on the same Nexys A7-100T. All 281 trials took **7.76 s** instead of **67.45 s**, and **all 281 predictions stayed the same**.
+> **8.69× the original end-to-end throughput** on the same Nexys A7-100T. All 281 trials took **7.76 s** instead of **67.45 s**. Both FPGA versions returned the **same predicted class (`argmax`) on all 281 trials**.
 
 I followed up on the ideas I discussed in [Issue #2](https://github.com/WeiyaoHu/EEGNet-on-FPGA/issues/2), the [Design Notes](docs/design_notes.md) and [Next Steps](#next-steps). I tested both versions on the same board.
 
@@ -45,26 +45,46 @@ I used the same [Python sender](optimized/send.py) for both versions and timed a
 
 ## Consistency checks
 
-After reducing the multiplier input widths, I wanted to see whether any of the scores had changed. Each A01E trial produces four scores before softmax (logits), one per class. That gave me **281 × 4 = 1,124 logits** to compare. The class with the highest score (`argmax`) is the prediction.
+**In a separate on-board test, the original design and Opt2 matched bit for bit on all 1,124 logits (20,232 bits, zero differences).** Each of the 281 A01E trials produces four scores before softmax (logits). I checked both the class with the highest score (`argmax`) and every bit of each score (`bit-exact`).
 
-| Comparison | What I checked | Matches |
-|---|---|---:|
-| Original vs. optimized fixed-point C++ | All four logits per trial, bit for bit | **1,124/1,124** |
-| Original vs. optimized FPGA | Predicted class returned over UART | **281/281** |
-| Each FPGA version vs. its C++ model | Predicted class | **281/281** for each |
-| Fixed-point C++ and FPGA vs. the FP32 reference | Predicted class | **280/281** for each |
+| Comparison | Classes matched (`argmax`) | 18-bit logits matched (`bit-exact`) |
+|---|---:|---:|
+| Original vs. optimized fixed-point C++ | 281/281 | **1,124/1,124** |
+| Original FPGA vs. Opt2 FPGA | 281/281 | **1,124/1,124** |
+| Original FPGA vs. original fixed-point C++ | 281/281 | **1,124/1,124** |
+| Opt1 and Opt2 FPGAs vs. optimized fixed-point C++ | 281/281 each | **1,124/1,124** each |
+| Opt2 with one trial in flight, two in flight and continuous streaming, compared pairwise | 281/281 each | **1,124/1,124** each |
 
-The fixed-point implementations and FP32 disagreed only on [trial 260](#why-did-accuracy-stay-the-same). Both predictions were wrong, so accuracy stayed at **215/281 (76.51%)**.
+**How I checked the FPGA.** The standard UART reply carries only the trial ID and predicted class, so the timed runs above checked `argmax`. For a separate on-board test, I built temporary bitstreams using each version's existing synthesized EEGNet IP. The [original](rtl/top_eegnet.v#L73-L76) and [optimized](optimized/rtl/top_eegnet.v#L86-L89) top modules already capture all four scores, so I appended their 72 data bits to the UART reply.
 
-I ran the [C++ comparison](optimized/sim/compare.cpp) on the same INT8 inputs. **All 1,124 logits matched bit for bit between the [original fixed-point C++ implementation](hls/eegnet.cpp) and the [optimized version](optimized/hls/eegnet.cpp) (with the loop over all eight Conv1 output channels unrolled).** Both store the logits as [`ap_fixed<18, 8>`](hls/eegnet.h#L42), with a step of 1/1024. The board sends back the trial ID and predicted class over UART, so I could only check the class on hardware.
+I ran all 281 trials on the original and Opt1 at 3 Mbaud and in all three Opt2 modes at 6 Mbaud. For each reply, I checked the trial ID, a write flag for each score and a CRC-16, then recomputed the `argmax`. The timing and resource figures above are for the standard builds.
+
+**How I checked C++.** The [C++ test](optimized/sim/compare.cpp#L22-L33) compares the [original implementation](hls/eegnet.cpp) and the [optimized version](optimized/hls/eegnet.cpp) (with all eight Conv1 output channels unrolled) on the same INT8 inputs. Both use [`ap_fixed<18, 8>`](hls/eegnet.h#L42), with a step of 1/1024. For the hardware comparison I also exported the raw 18 bits of each C++ score and compared them directly with the bits received over UART.
 
 ### How close were the scores to FP32?
 
-I first [quantized the inputs to INT8 and converted them back to float](python/export_golden.py#L214-L219) while keeping the model in FP32. All **281/281** predictions stayed the same in that test.
+Both fixed-point C++ and the FPGA agreed with the FP32 reference on **280/281** predicted classes (`argmax`). They differed only on [trial 260](#why-did-accuracy-stay-the-same). Both predictions were wrong, so accuracy stayed at **215/281 (76.51%)**.
 
-For the **logits**, I took the FP32 scores directly from the final dense layer before softmax and compared them with the fixed-point C++ outputs. None of the 1,124 scores matched exactly. The mean absolute error was **0.01868**, and **1,059 of 1,124** scores differed by less than 0.05.
+Fixed point and FP32 use different encodings, so I compared the numerical values of the logits with the FP32 scores from the final dense layer. None of the 1,124 pairs were exactly equal. The mean absolute error was **0.01868**, and **1,059 of 1,124** scores differed by less than 0.05.
 
 For the **class probabilities**, I applied softmax to the fixed-point logits on the PC and compared them with the [FP32 probabilities](python/export_golden.py#L180-L183) saved in `logits_float.npy`. The mean absolute difference was **0.236 percentage points**, with **1,072 of 1,124** differences below one percentage point.
+
+**Input quantization alone.** I ran the same FP32 model twice, first on the original inputs and then on [inputs quantized to INT8 and converted back to float](python/export_golden.py#L214-L219). The `argmax` matched on **281/281** trials. In a bit-exact comparison of the two FP32 runs, **0/1,124** logits and **0/1,124** softmax probabilities matched.
+
+<details>
+<summary>Additional checks on layer fusion, the Keras rebuild and BatchNorm folding</summary>
+
+I no longer had the original unfused source, so I reconstructed a C++ version that stores the full Conv1 output before running Depthwise, using the same weights and fixed-point types. Compared with the fused original in this repository, **281/281** predicted classes matched and **1,124/1,124** logits were bit-exact.
+
+I used the same floating-point inputs for each model. I computed the logits from the inputs, weights and bias of the final dense layer and took the softmax probabilities from the model output. These results are from one CPU run with Keras 3.10.0 / TensorFlow 2.20.0 and Keras 2.14.0 / TensorFlow 2.14.1. The order of floating-point operations can affect the last few bits, so exact match counts can vary across environments.
+
+| FP32 comparison | `argmax` matches | Bit-exact logits | Bit-exact softmax probabilities |
+|---|---:|---:|---:|
+| Original Keras 3 model vs. [Keras 2 rebuild](python/rebuild_and_verify.py) | 281/281 | 303/1,124 | 247/1,124 |
+| Keras 2 before vs. after [BatchNorm folding](python/fold_bn.py) | 281/281 | 251/1,124 | 270/1,124 |
+| Original Keras 3 model vs. folded model | 281/281 | 336/1,124 | 288/1,124 |
+
+</details>
 
 ### Why did accuracy stay the same?
 
@@ -73,9 +93,9 @@ Only **trial 260** (zero-based) had a different prediction between FP32 and fixe
 | Model | Left hand (0) | Right hand (1) | Feet (2) | Tongue (3) | Prediction |
 |---|---:|---:|---:|---:|---|
 | FP32 | 0.7499 | −1.5293 | −0.0088 | **0.7640** | Tongue |
-| Original and optimized fixed-point C++ | **0.7451** | −1.5283 | −0.0264 | 0.7373 | Left hand |
+| Fixed-point C++ and FPGA (all builds) | **0.7451** | −1.5283 | −0.0264 | 0.7373 | Left hand |
 
-The true class was **feet (2)**. FP32 ranked tongue first, while the original and optimized C++ implementations both ranked left hand first. Neither prediction was correct.
+The true class was **feet (2)**. FP32 ranked tongue first, while fixed-point C++ and the FPGA ranked left hand first. Both predictions were wrong.
 
 ---
 
@@ -101,13 +121,13 @@ I made the conceptual diagrams in this README to explain how the design works, a
 | Dataset | BCI Competition IV 2a: 9 subjects, 22 EEG channels, 4 classes (left hand / right hand / feet / tongue) |
 | Algorithms (9-subject mean) | FBCSP-LDA 66.10% · EEGNet 68.44% · MB-EEGNet 73.55% (κ 0.648) |
 | Deployed model | EEGNet-8,2 for subject A01, ~3.5k parameters, input 22 × 750 |
-| On-board accuracy | 76.51%, κ 0.687 on 281 blind-test trials, the same as the FP32 model and the HLS C simulation |
+| On-board accuracy | 76.51%, κ 0.687 on 281 blind-test trials. The predicted class (`argmax`) matched fixed-point C++ on 281/281 trials and [FP32 on 280/281](#why-did-accuracy-stay-the-same). |
 | Single inference | ~18 M clock cycles, 0.181 s at 100 MHz |
 | Layer fusion | IP BRAM 117% (does not fit) → 14% |
 | EEGNet IP resources | 5,839 LUT (9.2%) · 6,635 FF (5.2%) · 19.5 BRAM (14.4%) · 117 DSP (48.8%) |
 | Full system resources | 6,587 LUT (10.4%) · 7,372 FF (5.8%) · 27.5 BRAM (20.4%) · 118 DSP (49.2%) |
 | Timing | Single 100 MHz clock domain, WNS −38 ns → +0.606 ns |
-| End-to-end test | 281/281 trials, 0 timeouts; 450 s at 115200 baud → 70 s at 3 Mbaud |
+| End-to-end test | Received 281/281 UART replies with no timeouts. 450 s at 115200 baud → 70 s at 3 Mbaud |
 
 ### Vivado Reports (post-implementation)
 
@@ -197,7 +217,7 @@ Fixed point: `ap_int<8>` input, `ap_fixed<18,8>` activations, `ap_fixed<16,4>` w
 - **Why it works**: at time step *w*, the depthwise layer only needs the 22 × 8 Layer-1 values of column *w*, not the whole Layer-1 output. Putting time in the outermost loop lets Layer 1 and Layer 2 alternate per time step: for *w* = 0 … 749, compute the column, use it, discard it.
 - **Unfused**: store all of Layer 1, 22 × 750 × 8 = 132,000 values → 317 BRAM blocks, 117%, does not fit.
 - **Fused**: store only one column, 22 × 8 = 176 values → 39 BRAM blocks, 14%.
-- Same computation, only the loop order changes; the C simulation results are identical.
+- Fusion changes the loop order and keeps the same arithmetic. The [HLS C testbench](hls/eegnet_tb.cpp#L50-L52) checks the predicted class (`argmax`) against the FP32 reference. Both versions in the [bit-exact C++ comparison](#consistency-checks) already use fusion.
 
 ### Layer 3: Separable Convolution
 
@@ -218,7 +238,7 @@ The BRAM / DSP / FF / LUT columns are HLS estimates; the post-implementation num
 
 ### Why Not hls4ml
 
-[hls4ml](https://github.com/fastmachinelearning/hls4ml) is an open-source tool that automatically converts a trained Keras / PyTorch model into HLS C++, which Vitis HLS then synthesizes into an inference circuit on the FPGA, so the network does not have to be written by hand. I first tried hls4ml 0.8.1. Rebuilding the Keras 3 model in Keras 2 and manually folding BatchNorm both matched the float model (error ~1e-7), but two problems blocked the rest:
+[hls4ml](https://github.com/fastmachinelearning/hls4ml) is an open-source tool that automatically converts a trained Keras / PyTorch model into HLS C++, which Vitis HLS then synthesizes into an inference circuit on the FPGA, so the network does not have to be written by hand. When I first tried hls4ml 0.8.1, I rebuilt the Keras 3 model in Keras 2 and manually folded BatchNorm. The numerical error relative to the float model was about 1e-7 at each step. I then ran into two problems.
 
 1. For the (1, 125) convolution, hls4ml generates `ap_uint<125>` constants that Vitis HLS 2020.2, the only toolchain available, cannot compile.
 2. hls4ml parsed the `depth_multiplier=2` depthwise layer as 8 output channels instead of 16, so even a compiled design would have been wrong.
