@@ -1,6 +1,6 @@
 # Simulate tb_top_eegnet with the real HLS IP in Vivado xsim (REAL_IP).
-# Run from the Vivado build directory after vivado/build_vivado.tcl:
-#   vivado -mode batch -source <repo>/sim/run_xsim_realip.tcl
+# Create the Vivado project as described in sim/README.md, then run from the repository root.
+#   vivado -mode batch -source ./sim/run_xsim_realip.tcl
 # The floating-point cores make this slow; start with NUM_TRIALS = 1-2.
 
 set here [file dirname [file normalize [info script]]]
