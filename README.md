@@ -54,7 +54,9 @@ After reducing the multiplier input widths, I wanted to see whether any of the s
 | Each FPGA version vs. its C++ model | Predicted class | **281/281** for each |
 | Fixed-point C++ and FPGA vs. the FP32 reference | Predicted class | **280/281** for each |
 
-I used the same INT8 inputs for both versions in the [C++ comparison](optimized/sim/compare.cpp). Both store the logits as [`ap_fixed<18, 8>`](hls/eegnet.h#L42), with a step of 1/1024. **The bit-for-bit result applies to the two C++ implementations.** The board sends back the trial ID and predicted class over UART, so I could only check the class on hardware.
+The fixed-point implementations and FP32 disagreed only on [trial 260](#why-did-accuracy-stay-the-same). Both predictions were wrong, so accuracy stayed at **215/281 (76.51%)**.
+
+I ran the [C++ comparison](optimized/sim/compare.cpp) on the same INT8 inputs. **All 1,124 logits matched bit for bit between the [original fixed-point C++ implementation](hls/eegnet.cpp) and the [optimized version](optimized/hls/eegnet.cpp) (with the loop over all eight Conv1 output channels unrolled).** Both store the logits as [`ap_fixed<18, 8>`](hls/eegnet.h#L42), with a step of 1/1024. The board sends back the trial ID and predicted class over UART, so I could only check the class on hardware.
 
 ### How close were the scores to FP32?
 
@@ -71,9 +73,9 @@ Only **trial 260** (zero-based) had a different prediction between FP32 and fixe
 | Model | Left hand (0) | Right hand (1) | Feet (2) | Tongue (3) | Prediction |
 |---|---:|---:|---:|---:|---|
 | FP32 | 0.7499 | −1.5293 | −0.0088 | **0.7640** | Tongue |
-| Both fixed-point C++ versions | **0.7451** | −1.5283 | −0.0264 | 0.7373 | Left hand |
+| Original and optimized fixed-point C++ | **0.7451** | −1.5283 | −0.0264 | 0.7373 | Left hand |
 
-The true class was **feet (2)**. Both predictions were wrong, so the FP32 model, both C++ versions and both FPGA versions all got **215/281 correct (76.51%)**.
+The true class was **feet (2)**. FP32 ranked tongue first, while the original and optimized C++ implementations both ranked left hand first. Neither prediction was correct.
 
 ---
 
