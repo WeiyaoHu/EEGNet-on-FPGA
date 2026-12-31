@@ -1,4 +1,4 @@
-"""Build the exact A01E UART byte stream used by send.ps1."""
+"""Build the A01E UART byte stream used by send.py."""
 import argparse
 from pathlib import Path
 import sys

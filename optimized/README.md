@@ -6,22 +6,24 @@ I made the changes in two steps so I could see how much time the network and the
 
 | Version | Host and board | HLS inference per trial | Time for 281 trials |
 |---|---|---:|---:|
-| Original | 3 Mbaud, wait for each reply | 180.56 ms | 67.48 s |
-| Opt1 | New IP, original RTL and host | 22.89 ms | 23.29 s |
-| Opt2, window 1 | 6 Mbaud, wait for each reply | 22.89 ms | 18.00 s |
+| Original | 3 Mbaud, wait for each reply | 180.56 ms | 67.45 s |
+| Opt1 | New IP, same RTL and 3 Mbaud stop-and-wait protocol | 22.89 ms | 22.48 s |
+| Opt2, window 1 | 6 Mbaud, wait for each reply | 22.89 ms | 17.98 s |
 | Opt2, window 2 | 6 Mbaud, up to two trials in flight | 22.89 ms | 9.02 s |
-| **Opt2, streaming** | **6 Mbaud, continuous writes** | **22.89 ms** | **7.76 s** |
+| **Opt2, streaming** | **6 Mbaud, continuous writes** | **22.89 ms** | **7.77 s** |
 
-The batch times include host and UART overhead, from the first send through the last reply. Preprocessing runs offline. I timed three streaming runs at 7.76283, 7.76695 and 7.75838 s. That works out to **36.2 trials/s**, or **27.63 ms per result** averaged over a batch. With just one trial in flight I measured **64.05 ms per round trip** on average.
+I used the same [Python sender](send.py) and the same input frames for every row. I timed each batch from the first send through the last reply, including host and UART overhead. Preprocessing runs offline. I ran each configuration once except for continuous streaming, which I ran three times.
 
-A 16,505-byte frame at 6 Mbaud (8N1) takes 27.51 ms on the wire. HLS reports 2,289,242 cycles, or 22.89 ms at 100 MHz. Together these account for about 50.40 ms of a stop-and-wait round trip. I count the remaining 13.65 ms as additional system overhead. I haven't timed the IP separately on the board.
+The three streaming runs took 7.76587, 7.77012 and 7.76935 s, averaging **7.76845 s**. That works out to **36.2 trials/s**, or **27.65 ms per result** averaged over a batch. With one trial in flight at 6 Mbaud, I measured **64.00 ms per round trip** on average.
+
+A 16,505-byte frame at 6 Mbaud (8N1) takes 27.51 ms on the wire. HLS reports 2,289,242 cycles, or 22.89 ms at 100 MHz. Together these account for about 50.40 ms of a stop-and-wait round trip. I count the remaining 13.60 ms as additional system overhead. I haven't timed the IP separately on the board.
 
 ## What changed
 
 - [Conv1](hls/eegnet.cpp#L20-L46). I moved the eight output channels inside the 125-tap loop and unrolled them. Each tap reads one sample and broadcasts it to eight multipliers. Partitioning the weights, accumulators and column buffer by output channel lets all eight lanes run together. The tap loop achieved II = 1 in both versions.
 - [Fixed-point arithmetic](hls/eegnet.cpp). I removed the casts that widened multiplier inputs unnecessarily and kept the 32-bit accumulators. The whole board went from 118 DSP48E1 slices to 89, including the new Conv1 lanes.
 - [Input buffers](rtl/top_eegnet.v#L64-L84) and [controller](rtl/eegnet_ctrl.v#L43-L155). One 16,500-byte bank can receive the next trial while the IP reads the other. Each bank has its own trial ID and label. The receiver toggles `filled` on a complete frame. The controller updates `consumed` when it queues the last reply byte. A bank is occupied while the two bits differ.
-- [UART RX](rtl/uart_rx.v), [TX](rtl/uart_tx.v) and [host](send.ps1). At 100 MHz, 6 Mbaud needs 16⅔ clocks per bit. The UART carries the fractional remainder between bits. The PC can send the next frame without waiting for the current prediction.
+- [UART RX](rtl/uart_rx.v), [TX](rtl/uart_tx.v) and [Python sender](send.py). At 100 MHz, 6 Mbaud needs 16⅔ clocks per bit. The UART carries the fractional remainder between bits. In streaming mode, a background thread sends the frames while the main thread reads and checks the replies.
 
 ## Build and simulate
 
@@ -46,21 +48,24 @@ Both builds met timing. The performance measurements above all come from the fir
 
 ## Run the A01E test
 
-1. Use the [original preprocessing script](../python/export_golden.py) with the paths set for your recordings, labels and trained A01 model. The [data notes](../data/README.md) describe the recordings. If you already have the arrays, pass their directory to `python frames.py --golden PATH`. [frames.py](frames.py) needs NumPy, `X_test_int8.npy` (281 × 22 × 750, signed INT8) and `y_test.npy` (281 labels, 1–4).
-2. From this directory, run the commands below. [compare.py](compare.py) uses the MinGW compiler bundled with Vitis HLS 2020.2. Replace the example installation path with yours.
+1. Use the [original preprocessing script](../python/export_golden.py) with the paths set for your recordings, labels and trained A01 model. The [data notes](../data/README.md) describe the recordings. [frames.py](frames.py) reads `X_test_int8.npy` (281 × 22 × 750, signed INT8) and `y_test.npy` (281 labels, 1–4) from `../python/golden/` by default. Use `python frames.py --golden PATH` for a different directory.
+2. Run these commands from `optimized/`. NumPy prepares the frames and pySerial handles the UART. [compare.py](compare.py) uses the MinGW compiler bundled with Vitis HLS 2020.2. Replace the example installation path with yours.
 
-```powershell
+```text
+python -m pip install numpy pyserial
 python frames.py
 python compare.py --hls C:\Xilinx\Vitis_HLS\2020.2
 ```
 
 3. Load the bitstream over JTAG. Set **SW1 and SW0 both ON** for 6 Mbaud and press CPU RESET. Keep the switches fixed during the run. Use the USB UART port assigned to your board in place of COM3.
 
-```powershell
-.\send.ps1 -Port COM3 -Baud 6000000 -Window 0 -CheckFixed
+```text
+python send.py --port COM3 --baud 6000000 --window 0 --check-fixed
 ```
 
-For the other rows in the table, reset between runs and use `-Window 1` or `-Window 2`. Each run writes a new CSV under `build/`. If you skip the C++ comparison, omit `-CheckFixed`. Regenerate the reference whenever inputs or weights change.
+`--window 0` streams continuously, `--window 1` waits for each reply and `--window 2` (default) allows two outstanding trials. Reset the board between runs. Each run writes a CSV under `build/` with trial IDs, predictions, elapsed time and the interval between replies. Use `--check-fixed` to compare each class against `build/fixed.csv`. If you skip `compare.py`, omit this flag. Regenerate the reference whenever inputs or weights change.
+
+For the original design and Opt1, I kept both switches ON and used `python send.py --port COM3 --baud 3000000 --window 1 --check-fixed`. Their UART runs at 3 Mbaud with these settings. The table below applies to Opt2 only.
 
 | SW1 | SW0 | Mbaud | Tested here |
 |---|---|---:|---|
@@ -73,4 +78,4 @@ The input frame is `AA | ID (2 bytes, big-endian) | label | 16,500 samples | XOR
 
 ## What matched
 
-[The C++ comparison](sim/compare.cpp) checked all four fixed-point logits for every trial. All **1,124** matched bit for bit. UART returns only the predicted class. The original and optimized designs on the same board agreed on **281/281**, with **215/281 correct (76.51%)**. Against the FP32 reference, **280/281** classes matched. On trial 260 (zero-based), FP32 predicted 3 and both fixed-point versions predicted 0. The true class was 2.
+[The C++ comparison](sim/compare.cpp) checked all four fixed-point logits for every trial. All **1,124** matched bit for bit. On the board, I checked the predicted classes returned over UART. In all seven runs across the original design, Opt1 and Opt2, **281/281** predictions matched the fixed-point C++ model, with **215/281 correct (76.51%)**. Against the FP32 reference, **280/281** classes matched. On trial 260 (zero-based), FP32 predicted 3 and both fixed-point versions predicted 0. The true class was 2.
