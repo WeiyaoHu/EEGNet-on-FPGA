@@ -5,7 +5,7 @@
 ## Good news! The optimizations worked 🎉
 
 > [!TIP]
-> **8.69× the original end-to-end throughput** on the same Nexys A7-100T. All 281 trials took **7.76 s** instead of **67.45 s**. Both FPGA versions returned the **same predicted class (`argmax`) on all 281 trials**.
+> **8.69× the original end-to-end throughput** on the same Nexys A7-100T. All 281 trials took **7.76 s** instead of **67.45 s**. A separate on-board test confirmed that **all 1,124 logits were bit-exact across both FPGA versions.**
 
 I followed up on the ideas I discussed in [Issue #2](https://github.com/WeiyaoHu/EEGNet-on-FPGA/issues/2), the [Design Notes](docs/design_notes.md) and [Next Steps](#next-steps). I tested both versions on the same board.
 
