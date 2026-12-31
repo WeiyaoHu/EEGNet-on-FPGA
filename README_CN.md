@@ -7,7 +7,11 @@
 > [!TIP]
 > 同一块 Nexys A7-100T 上，**端到端吞吐率提升至原来的 8.69 倍**。跑完 281 条 trial 从 **67.48 秒缩短到 7.76 秒**，**每一条的预测结果都和原版一致**。
 
-我顺着之前在 [Issue #2](https://github.com/WeiyaoHu/EEGNet-on-FPGA/issues/2) 里的回答（也记录在[设计笔记](docs/design_notes_CN.md)里）和 README [下一步](#下一步)里写的思路做了优化，把新旧两个版本都上板跑了一遍。优化版代码我再整理整理就开源。目前仓库里的代码和下方的项目介绍仍对应原版。
+我顺着之前在 [Issue #2](https://github.com/WeiyaoHu/EEGNet-on-FPGA/issues/2) 里的回答（也记录在[设计笔记](docs/design_notes_CN.md)里）和 README [下一步](#下一步)里写的思路做了优化，把新旧两个版本都上板跑了一遍。
+
+**[优化版源码和复现步骤](optimized/README_CN.md)** · [HLS C++](optimized/hls/eegnet.cpp) · [Verilog](optimized/rtl/) · [上位机](optimized/send.ps1)
+
+我先展开了 Conv1 的 8 个输出通道，缩减了乘法器输入位宽，保留 32 位累加器。只换 IP，仍用原来的 3 Mbaud 串口逐条收发，跑完 281 条的时间就从 67.48 秒降到了 **23.29 秒**。接着我把串口调到 6 Mbaud，加了 ping-pong buffer，让板子一边推理当前 trial，一边接收下一条，连续发送时降到了 **7.76 秒**。
 
 ### 上板视频对比
 
@@ -42,6 +46,8 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 ---
 
 ## 原版项目
+
+下面保留了原版的设计过程、实测结果和当时的优化计划。优化版的拨码设置和测试命令见[新版说明](optimized/README_CN.md)。
 
 在 Nexys A7-100T FPGA 上做四分类运动想象脑电解码。在 BCI Competition IV 2a 上比较了三种解码方法，并把 EEGNet 用 Vitis HLS 写成 IP 部署到板上。把前两层融合后网络才放得进片上，从浮点模型到板上没有精度损失。
 
@@ -86,15 +92,15 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 
 **软件侧（Python / TensorFlow / MNE）**
 1. **算法**：一套预处理流程、三种解码方法（FBCSP-LDA、EEGNet、MB-EEGNet），逐被试训练和测试。最终部署的 A01 单个 EEGNet 准确率 76.51%。
-2. **部署准备**：把 BatchNorm 折叠进卷积权重；输入量化为 INT8（scale ≈ 0.03，按训练集第 99.9 百分位截断），并把 scale 折进 Conv1 权重，使板上直接用 INT8 计算。导出 `weights.h` 和 golden 测试数据。INT8 输入与浮点模型 100% 一致。
+2. **部署准备**：把 BatchNorm 折叠进卷积权重；输入量化为 INT8（scale ≈ 0.03，按训练集第 99.9 百分位截断），并把 scale 折进 Conv1 权重，使板上直接用 INT8 计算。导出 `weights.h` 和 golden 测试数据。
 
 **硬件侧（Vitis HLS / Verilog / Vivado）**
 
-3. **HLS 设计**：hls4ml 走不通后，直接用 HLS C++ 写 EEGNet（`eegnet.cpp`，约 120 行）。C 仿真与浮点模型 100% 一致。首次综合 BRAM 需要 117%，把 Conv1 和 depthwise 层融合后降到 14%。
+3. **HLS 设计**：hls4ml 走不通后，直接用 HLS C++ 写 EEGNet（`eegnet.cpp`，约 120 行）。首次综合 BRAM 需要 117%，把 Conv1 和 depthwise 层融合后降到 14%。
 4. **系统集成**：约 550 行 Verilog：UART 帧协议、控制状态机、双口输入 BRAM、板上 argmax 和混淆矩阵、数码管显示。100 MHz 下时序从 WNS −38 ns 修到 +0.6 ns。
 5. **上板测试**：PC 逐条发送 281 条测试 trial，全部成功，准确率 76.51%，κ 0.687。
 
-每一步都和浮点模型逐条对照：浮点模型 76.51% → 输入量化为 INT8（模型仍为浮点）76.51% → HLS 定点 C 仿真 100% 一致 → 系统仿真 → 板上 76.51%。
+新旧两版定点 C++ 的 1,124 个 logits 逐位一致。板上 UART 返回的是预测类别，新旧两版 281 条全部一致。与 FP32 参考模型相比，280/281 条类别一致，只有编号 260（从 0 开始）的预测不同，两边都分错了，所以准确率仍然相同。
 
 ## 数据与软件侧
 
@@ -175,8 +181,8 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 
 - **延迟**：18,056,128 个周期（100 MHz 下 0.181 s），其中融合后的 Conv1 + depthwise 函数占 99.7%。
 - **流水**：Vitis HLS 自动对网络中的 7 个循环做了流水（分布在 Conv1、depthwise 层、separable 层、两个池化层和全连接层）。Conv1 的 125 抽头循环达到 II = 1，但只有一个乘法器，8 个输出通道一个接一个地算。
-- **展开**：为了让外层循环流水，工具把 depthwise 层（22 倍）和 separable 层（16 倍、16 倍）的内层循环完全展开，生成了约 55 个乘法器。这些乘法的位宽超过 DSP48E1 的 25 × 18，每个要占 2 个 DSP，所以 IP 用了 117 个 DSP。
-- **结果**：计算量占约 98% 的 Conv1 没有并行，而只占不到 0.5% 延迟的层却用掉了大部分 DSP。下一步的第 1、2 条就是针对这两点。
+- **展开**：HLS 自动展开了 depthwise 的 22 项和 separable 的两组 16 项内层循环。原版里，我在乘法前把两个操作数都转成了 32 位的 `acc_t`。HLS 虽然自动缩减了位宽，但仍有不少乘法（例如 28 × 21 位）超出单个 DSP48E1 的 25 × 18 位有符号乘法范围。Vivado 布线后的网表显示，52 个宽乘法器各用了 2 个 DSP，合计 104 个。Conv1 的乘法器只用了 1 个 DSP，整个 IP 用了 117 个。
+- **结果**：Conv1 占约 98% 的乘加，8 个输出通道却是串行计算的。Depthwise 和 separable 两层合计只占约 0.51% 的推理时延，却用了大部分 DSP。
 
 ### 为什么不用 hls4ml
 
@@ -201,14 +207,17 @@ PC 通过 UART 把每条 trial 的 16500 个 INT8 采样发给板子，再收回
 
 ## 下一步
 
+我后来在[优化版](optimized/README_CN.md)里实现了第 1、3 条。第 2 条换了做法，第 4 条还没做。
+
 1. **Conv1 并行化**：Conv1 占约 98% 的乘加和约 99% 的推理延迟。Vitis HLS 自动对它的 125 抽头循环做了流水（每周期一次乘加，II = 1），但没有展开，所以只有一个乘法器，8 个输出通道一个接一个地算。在同一个 (h, w) 上，8 个卷积核读的是同一段 125 点的输入窗口，思路和[五子棋项目的共享输入并行](https://github.com/WeiyaoHu/GomokuAI-on-FPGA/blob/main/README_CN.md#nn-推理引擎nntop)一样：把输出通道循环（co）展开，每读一个输入就广播给 8 个乘法器，同时算出 8 个通道。按周期数估算，推理延迟可降低约 7 倍（0.181 s → 约 0.025 s，估算值）。
-2. **收回不必要的展开**：为了做流水，Vitis HLS 把 depthwise 层（22 倍）和 separable 层（16 倍、16 倍）的内层循环完全展开，生成了约 55 个乘法器。这些乘法的位宽超过 DSP48E1 的 25 × 18，每个要占 2 个 DSP，所以 IP 用了 117 个 DSP（占芯片 48.8%）。这几层计算量本来就小，只占不到 0.5% 的延迟，限制它们的展开（或让它们共用乘法器）可以大幅减少 DSP，速度几乎不受影响。
-3. **传输和推理重叠**：现在 PC 要等板子回复后才发下一个 trial，每条用时是传输加推理。用两块输入缓冲区轮流接收，就能在推理当前 trial 时同时接收下一个，每条用时接近两者中较慢的那一个。
+2. **减少 DSP 占用**。我保留了 depthwise 和 separable 原来的自动展开倍数，去掉了乘法前不必要的 32 位转换，累加器仍用 32 位。这样，depthwise 层和 separable 里的 depthwise 部分，原来需要 2 个 DSP 的乘法现在各用 1 个。双 DSP 乘法器从 52 个减到 16 个，剩下的都在 pointwise 部分。即使把 Conv1 展开到 8 路，整个 IP 的 DSP 占用也从 117 降到了 88。
+3. **传输和推理重叠**：原版 PC 要等板子回复后才发下一个 trial，每条用时是传输加推理。用两块输入缓冲区轮流接收，就能在推理当前 trial 时同时接收下一个，每条用时接近两者中较慢的那一个。
 4. **实时化**：预处理目前在 PC 上离线完成，而且两次滤波都是零相位（正向、反向各滤一遍）的，会用到未来的数据。下一步是换成因果滤波并重新训练，再把预处理放到 FPGA 上（因果 IIR 滤波，加上一个合并了 ICA 和平均参考的固定 22 × 22 矩阵），接入脑电采集设备，用滑动窗口分类，实现真正端到端的实时推理。
 
 ## 仓库结构
 
 ```text
+optimized/      优化版 HLS、RTL、上位机和测试
 algorithms/     A01–A09 上的 FBCSP-LDA、EEGNet、MB-EEGNet
                 （EEGNet 脚本同时训练出部署用的 A01 模型）
 python/         部署准备和 PC 端
@@ -230,6 +239,8 @@ docs/           图片和板上照片
 **数据**：标签和官方说明文档在 `data/` 里。18 个 `.gdf` 原始记录（约 605 MB）以 `BCICIV_2a_gdf.zip` 附在本仓库的 [Releases](https://github.com/WeiyaoHu/EEGNet-on-FPGA/releases) 中，详见 [data/README.md](data/README.md)。数据集由格拉茨工业大学为 [BCI Competition IV](https://www.bbci.de/competition/iv/) 采集，使用时请引用。
 
 ## 操作说明
+
+下表对应原版。[优化版](optimized/README_CN.md#复现-a01e-测试)的 6 Mbaud 档需要把 SW1 和 SW0 都拨到 ON。
 
 | 输入 | 功能 |
 |---|---|

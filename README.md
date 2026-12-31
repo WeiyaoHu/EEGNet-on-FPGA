@@ -7,7 +7,11 @@
 > [!TIP]
 > **8.69× the original end-to-end throughput** on the same Nexys A7-100T. All 281 trials took **7.76 s** instead of **67.48 s**, and **all 281 predictions stayed the same**.
 
-I followed up on the ideas I discussed in [Issue #2](https://github.com/WeiyaoHu/EEGNet-on-FPGA/issues/2), the [Design Notes](docs/design_notes.md) and [Next Steps](#next-steps). I tested both versions on the same board. I'll open-source the optimized code once I've cleaned it up. The code in this repo and the sections below this update still describe the original version.
+I followed up on the ideas I discussed in [Issue #2](https://github.com/WeiyaoHu/EEGNet-on-FPGA/issues/2), the [Design Notes](docs/design_notes.md) and [Next Steps](#next-steps). I tested both versions on the same board.
+
+**[Optimized source and build instructions](optimized/README.md)** · [HLS C++](optimized/hls/eegnet.cpp) · [Verilog](optimized/rtl/) · [PC sender](optimized/send.ps1)
+
+I first unrolled the loop over Conv1's eight output channels and reduced the bit widths of the multiplier inputs. I kept the accumulators at 32 bits. Swapping in the new IP cut the time for 281 trials from 67.48 s to **23.29 s** with the same 3 Mbaud stop-and-wait protocol. I then switched to 6 Mbaud and added a ping-pong buffer so the board could receive the next trial while running inference on the current one. Streaming all 281 trials took **7.76 s**.
 
 ### On-board comparison
 
@@ -42,6 +46,8 @@ I timed all 281 preprocessed trials from the first PC send to the last reply. Th
 ---
 
 ## Original project
+
+I've kept the original design, measurements and plans below. See the [optimized version](optimized/README.md) for the new switch settings and test commands.
 
 Four-class motor-imagery EEG classification on a Nexys A7-100T FPGA. Three decoders are compared on BCI Competition IV 2a, and EEGNet is deployed on the board as an IP I wrote in Vitis HLS. Fusing the first two layers made it fit on-chip, and no accuracy was lost from the float model to the board.
 
@@ -86,15 +92,15 @@ I made the conceptual diagrams in this README to explain how the design works, a
 
 **Software (Python / TensorFlow / MNE)**
 1. **Algorithm**: one preprocessing pipeline and three decoders (FBCSP-LDA, EEGNet, MB-EEGNet), trained and tested per subject. The deployed A01 single EEGNet reaches 76.51%.
-2. **Deployment prep**: BatchNorm folded into the conv weights, input quantized to INT8 (scale ≈ 0.03, clipped at the 99.9th percentile of the training set), and the scale folded into the Conv1 weights so the board computes directly on INT8. Exports `weights.h` and golden test data. INT8 input agrees with the float model 100%.
+2. **Deployment prep**: BatchNorm folded into the conv weights, input quantized to INT8 (scale ≈ 0.03, clipped at the 99.9th percentile of the training set), and the scale folded into the Conv1 weights so the board computes directly on INT8. Exports `weights.h` and golden test data.
 
 **Hardware (Vitis HLS / Verilog / Vivado)**
 
-3. **HLS design**: EEGNet written directly in HLS C++ (`eegnet.cpp`, ~120 lines) after hls4ml failed. C simulation matches the float model 100%. The first synthesis needed 117% of the BRAM; fusing Conv1 and the depthwise layer brought it down to 14%.
+3. **HLS design**: EEGNet written directly in HLS C++ (`eegnet.cpp`, ~120 lines) after hls4ml failed. The first synthesis needed 117% of the BRAM; fusing Conv1 and the depthwise layer brought it down to 14%.
 4. **System integration**: ~550 lines of Verilog: UART frame protocol, control FSM, dual-port input BRAM, on-board argmax and confusion matrix, 7-segment display. Timing closed from WNS −38 ns to +0.6 ns at 100 MHz.
 5. **On-board test**: the PC sends 281 test trials one by one; all succeed, with 76.51% accuracy and κ 0.687.
 
-Each stage is checked against the float model trial by trial: float model 76.51% → INT8-quantized input (float model) 76.51% → HLS fixed-point C-sim 100% match → system simulation → on board 76.51%.
+All 1,124 logits matched bit for bit between the two fixed-point C++ implementations. On the board, UART returns the predicted class. Both versions agreed on all 281 trials. Compared with the FP32 reference, 280 of 281 predictions matched. The only difference was trial 260 (zero-based), which both models got wrong, so accuracy stayed the same.
 
 ## Data and Software Side
 
@@ -175,8 +181,8 @@ The BRAM / DSP / FF / LUT columns are HLS estimates; the post-implementation num
 
 - **Latency**: 18,056,128 cycles (0.181 s at 100 MHz). The fused Conv1 + depthwise function takes 99.7% of it.
 - **Pipelining**: Vitis HLS automatically pipelined 7 loops across the network (in Conv1, the depthwise and separable layers, both pooling layers and the dense layer). Conv1's 125-tap loop runs at II = 1, but with a single multiplier, so the 8 output channels are computed one after another.
-- **Unrolling**: to pipeline the outer loops, it fully unrolled the inner loops of the depthwise layer (22×) and the separable layer (16× and 16×), creating about 55 multipliers. Their operands are wider than the DSP48E1's 25 × 18, so each one takes 2 DSPs, which is why the IP uses 117 DSPs.
-- **Result**: Conv1, which does about 98% of the computation, is not parallel, while layers that take under 0.5% of the latency use most of the DSPs. Next Steps 1 and 2 address both.
+- **Unrolling**. HLS unrolled the 22-term inner loop in the depthwise layer and both 16-term inner loops in the separable layer. In the original code, I cast both operands to the 32-bit `acc_t` type before multiplying. HLS trimmed the widths automatically, but many multiplies (28 × 21 bits, for example) still exceeded the 25 × 18-bit signed multiplier in a DSP48E1. In the routed design, 52 wide multipliers used two DSPs each, or 104 in total. The Conv1 multiplier used just one DSP. The entire IP used 117.
+- **Result**: Conv1 accounts for about 98% of the MACs, yet its eight output channels run sequentially. The depthwise and separable layers together take about 0.51% of inference time and use most of the DSPs.
 
 ### Why Not hls4ml
 
@@ -201,14 +207,17 @@ At 115200 the UART takes almost 90% of each trial. At 3 Mbaud inference (0.181 s
 
 ## Next Steps
 
+I implemented items 1 and 3 in the [optimized version](optimized/README.md). I took a different approach to item 2. Item 4 is still open.
+
 1. **Parallel Conv1**: Conv1 accounts for about 98% of the MACs and about 99% of the inference latency. Vitis HLS automatically pipelines its 125-tap loop (one MAC per cycle, II = 1), but it does not unroll anything, so there is only one multiplier and the 8 output channels are computed one after another. At each (h, w), all 8 kernels read the same 125-sample input window, which is the same idea as the [shared-input parallelism in the Gomoku project](https://github.com/WeiyaoHu/GomokuAI-on-FPGA#nn-inference-engine-nntop). Unrolling the output-channel loop (co) broadcasts each input value to 8 multipliers, so all 8 channels are computed at once. From the cycle counts, this should cut the inference latency by about 7× (0.181 s → about 0.025 s, estimated).
-2. **Undo unnecessary unrolling**: to pipeline loops, Vitis HLS fully unrolled the inner loops of the depthwise layer (22×) and the separable layer (16× and 16×), creating about 55 multipliers. Their operands are wider than the DSP48E1's 25 × 18, so each one takes 2 DSPs, and the IP ends up using 117 DSPs (48.8% of the chip). These layers do little computation and take under 0.5% of the latency, so limiting their unrolling (or sharing multipliers) should cut DSP usage substantially with almost no effect on speed.
-3. **Overlap UART and inference**: the PC currently waits for each reply before sending the next trial, so each trial takes transfer + inference. With two input buffers, the next trial can be received while the current one is being computed, and the time per trial would approach the slower of the two stages.
+2. **Reduce DSP usage**. I kept the same automatic unroll factors in the depthwise and separable layers and removed the unnecessary 32-bit casts before multiplication. I kept the accumulators at 32 bits. In both the depthwise layer and the depthwise part of the separable layer, multiplies that used to take two DSPs now take one each. The number of two-DSP multipliers dropped from 52 to 16, all in the pointwise step. Even with all eight Conv1 channels running in parallel, the IP went from 117 DSPs to 88.
+3. **Overlap UART and inference**: the original PC sender waits for each reply before sending the next trial, so each trial takes transfer + inference. With two input buffers, the next trial can be received while the current one is being computed, and the time per trial would approach the slower of the two stages.
 4. **Real-time operation**: preprocessing currently runs offline on the PC, and both filters are zero-phase (forward and backward), so they use future samples. The next step is to switch to causal filters and retrain, then move preprocessing onto the FPGA (causal IIR filters plus one fixed 22 × 22 matrix for ICA and the average reference), connect an EEG acquisition device, and classify with a sliding window for true end-to-end real-time inference.
 
 ## Repository Layout
 
 ```text
+optimized/      optimized HLS, RTL, PC sender and tests
 algorithms/     FBCSP-LDA, EEGNet and MB-EEGNet on A01–A09
                 (the EEGNet script also trains the deployed A01 model)
 python/         deployment prep and PC side
@@ -230,6 +239,8 @@ docs/           diagrams and board photos
 **Data**: the labels and the official description are in `data/`. The 18 `.gdf` recordings (~605 MB) are attached to this repository's [Releases](https://github.com/WeiyaoHu/EEGNet-on-FPGA/releases) as `BCICIV_2a_gdf.zip`; see [data/README.md](data/README.md). The data set was recorded by Graz University of Technology for [BCI Competition IV](https://www.bbci.de/competition/iv/); please cite it if you use it.
 
 ## Controls
+
+The table below applies to the original design. For 6 Mbaud on the [optimized version](optimized/README.md#run-the-a01e-test), set both SW1 and SW0 to ON.
 
 | Input | Function |
 |---|---|
