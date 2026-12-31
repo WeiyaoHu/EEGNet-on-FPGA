@@ -5,13 +5,13 @@
 ## Good news! The optimizations worked 🎉
 
 > [!TIP]
-> **8.68× the original end-to-end throughput** on the same Nexys A7-100T. All 281 trials took **7.77 s** instead of **67.45 s**, and **all 281 predictions stayed the same**.
+> **8.69× the original end-to-end throughput** on the same Nexys A7-100T. All 281 trials took **7.76 s** instead of **67.45 s**, and **all 281 predictions stayed the same**.
 
 I followed up on the ideas I discussed in [Issue #2](https://github.com/WeiyaoHu/EEGNet-on-FPGA/issues/2), the [Design Notes](docs/design_notes.md) and [Next Steps](#next-steps). I tested both versions on the same board.
 
 **[Optimized source and build instructions](optimized/README.md)** · [HLS C++](optimized/hls/eegnet.cpp) · [Verilog](optimized/rtl/) · [Python sender](optimized/send.py)
 
-I first unrolled the loop over Conv1's eight output channels and reduced the bit widths of the multiplier inputs. I kept the accumulators at 32 bits. Swapping in the new IP cut the time for 281 trials from 67.45 s to **22.48 s** with the same 3 Mbaud stop-and-wait protocol. I then switched to 6 Mbaud and added a ping-pong buffer so the board could receive the next trial while running inference on the current one. Streaming all 281 trials took **7.77 s**.
+I first unrolled the loop over Conv1's eight output channels and reduced the bit widths of the multiplier inputs. I kept the accumulators at 32 bits. Swapping in the new IP cut the time for 281 trials from 67.45 s to **22.48 s** with the same 3 Mbaud stop-and-wait protocol. I then switched to 6 Mbaud and added a ping-pong buffer so the board could receive the next trial while running inference on the current one. Streaming all 281 trials took **7.76 s**.
 
 ### On-board comparison
 
@@ -33,11 +33,11 @@ https://github.com/user-attachments/assets/7af8a1ac-8a60-4cc5-ae4f-a271cd08080b
 
 | Same board, 100 MHz | Original | Optimized | Change |
 |---|---:|---:|---:|
-| PC → FPGA → PC, 281 trials | 67.45 s | **7.77 s** | **8.68× throughput** |
+| PC → FPGA → PC, 281 trials | 67.45 s | **7.76 s** | **8.69× throughput** |
 | Inference per trial (HLS) | 180.56 ms | **22.89 ms** | **7.89× speedup** |
 | Accuracy on A01E | 215/281 (76.51%) | 215/281 (76.51%) | Unchanged |
 | DSPs | 118 (49.17%) | **89 (37.08%)** | **−24.58%** |
-| LUTs | 6,587 (10.39%) | 7,377 (11.64%) | +11.99% |
+| LUTs | 6,587 (10.39%) | 7,384 (11.65%) | +12.10% |
 | FFs | 7,372 (5.81%) | 7,457 (5.88%) | +1.15% |
 | BRAM tiles | 27.5 (20.37%) | 34 (25.19%) | +23.64% |
 

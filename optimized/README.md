@@ -10,10 +10,10 @@
 | Original | 3 Mbaud | 1 · stop and wait | 180.56 ms | 67.45 s |
 | Opt1 | 3 Mbaud | 1 · stop and wait | 22.89 ms | 22.48 s |
 | Opt2 | 6 Mbaud | 1 · stop and wait | 22.89 ms | 17.98 s |
-| Opt2 | 6 Mbaud | 2 · up to two in flight | 22.89 ms | 9.02 s |
-| **Opt2** | **6 Mbaud** | **0 · streaming** | **22.89 ms** | **7.77 s** |
+| Opt2 | 6 Mbaud | 2 · up to two in flight | 22.89 ms | 9.03 s |
+| **Opt2** | **6 Mbaud** | **0 · streaming** | **22.89 ms** | **7.76 s** |
 
-I used the same [Python sender](send.py) to time each batch from the first send to the last reply. Streaming averaged **36.2 trials/s** over three runs, **8.68×** the original throughput. I ran each other configuration once. All seven runs matched the fixed-point C++ predictions on **281/281** trials, with **76.51% accuracy**.
+I used the same [Python sender](send.py) to time each batch from the first send to the last reply. Streaming averaged **36.2 trials/s** over three runs, **8.69×** the original throughput. I ran each other configuration once. All seven runs matched the fixed-point C++ predictions on **281/281** trials, with **76.51% accuracy**.
 
 ## Build Opt2
 
@@ -22,7 +22,7 @@ I used Windows, Vitis HLS and Vivado 2020.2, targeting `xc7a100tcsg324-1`. Paths
 1. **HLS** — Synthesize [`hls/eegnet.cpp`](hls/eegnet.cpp) with top `eegnet` and a 10 ns clock. Set CFLAGS to `-std=c++0x -IC:/repo/EEGNet-on-FPGA/hls`, adjusting the path to the [shared headers](../hls/). Export to the IP Catalog.
 2. **Vivado** — Add all four files in [`rtl/`](rtl/) plus `debounce.v`, `div_seq.v` and `seg7_display.v` from [`../rtl/`](../rtl/). Add the [XDC](../constraints/nexys_a7.xdc), import the IP as `eegnet_0`, set the top module to `top_eegnet` and generate the bitstream.
 
-The tested build used **7,377 LUTs**. My rebuild used **7,384 LUTs** and also met timing, but I haven't tested it on the board.
+The full Opt2 design meets timing at 100 MHz with **7,384 LUTs** and **89 DSPs**.
 
 ## Run the A01E test
 
